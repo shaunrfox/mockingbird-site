@@ -8,6 +8,7 @@ import { Event } from "../components/Event/Event";
 import { DateBadge } from "../components/Event/DateBadge";
 import { YellowCard } from "../components/YellowCard";
 import { MaryOliver } from "../components/MaryOliver";
+import { OffsetPhoto } from "../components/OffsetPhoto";
 import { eventHref, type FeaturedEvent, type HomeProgram, type ListEvent } from "../lib/sanity";
 import { shortDate, timeRange } from "../lib/event-format";
 
@@ -23,15 +24,6 @@ const nameLink = cx(link({ underline: false, bold: true }), css({ color: "text" 
 // Photos are framed by CSS, never cropped at the source, with the "Yellow
 // offset" shadow (yellow.60 at 20%, 12px down and right, no blur).
 const offsetShadow = "[12px 12px 0 0 {colors.yellow.60/20}]";
-
-const heroPhoto = css({
-  display: "block",
-  width: "full",
-  aspectRatio: "[4 / 3]",
-  objectFit: "cover",
-  bg: "bg.neutral",
-  boxShadow: offsetShadow,
-});
 
 // 616 × 470 in Figma, at most 384 wide.
 const programPhoto = css({
@@ -209,10 +201,11 @@ export default function Home({ featuredEvent = null, upcoming = [], programs = [
             {featuredEvent ? (
               <FeaturedEventCard event={featuredEvent} />
             ) : (
-              <img
+              <OffsetPhoto
                 src="/assets/programs-together.jpg"
                 alt="Artists working together around a long table covered in paint and paper."
-                className={heroPhoto}
+                width={1800}
+                height={1350}
               />
             )}
           </Box>

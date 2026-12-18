@@ -82,6 +82,13 @@ export function FirstTime({ programs }: Props) {
           paragraphs={[
             'Welcome. Mockingbird Arts is a community in Austin for artists who want to grow. Come as you are, at any stage, with whatever you make.',
           ]}
+          photo={{
+            src: '/assets/first-time-welcome.jpg',
+            alt: 'About a dozen people sit on sofas and chairs in a sunny living room, listening to someone speak.',
+            width: 1200,
+            height: 900,
+          }}
+          photoWide
           actions={
             <>
               <Button as={Link} to="/events" variant="primary">
