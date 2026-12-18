@@ -161,6 +161,28 @@ export async function getEventsList(today: string): Promise<{
   );
 }
 
+/** A program as the events filter shows it: a chip, and an intro on its own page. */
+export type EventProgram = {
+  name: string;
+  slug: string;
+  ledBy?: string;
+  shortDescription?: string;
+};
+
+/**
+ * Every program with at least one date, past or ahead, A to Z. These are the
+ * events filter chips, and each one gets a page at /events/program/:slug.
+ * A program with no dates gets no chip, so the filter never offers an empty
+ * list.
+ */
+export async function getEventPrograms(): Promise<EventProgram[]> {
+  return sanity.fetch(
+    `*[_type == "program" && defined(slug.current)
+        && count(*[_type == "event" && program._ref == ^._id]) > 0]
+      | order(name asc) { name, "slug": slug.current, ledBy, shortDescription }`
+  );
+}
+
 export type RegistrationField = {
   _key: string;
   label: string;
@@ -196,6 +218,8 @@ export type EventDetail = {
   artists?: { _id: string; name: string; slug: string }[];
   /** Found by reverse lookup — an exhibition references its events, not the other way round. */
   exhibition?: { title: string; slug: string };
+  /** The program's next dates after this one, for "More …" beside the event. */
+  otherDates?: ListEvent[];
 };
 
 /**
@@ -231,29 +255,35 @@ const DETAIL_FIELDS = `
   "artists": artists[]->{_id, name, "slug": slug.current},
   "exhibition": *[_type == "exhibition" && references(^._id)][0]{
     title, "slug": slug.current
-  }
+  },
+  "otherDates": select(
+    defined(program) => *[_type == "event" && program._ref == ^.program._ref
+        && _id != ^._id && date >= $today] | order(date asc) [0...3] { ${LIST_FIELDS} },
+    []
+  )
 `;
 
 /** One occurrence of a program, addressed by program and date. */
 export async function getEvent(
   programSlug: string,
-  dateSlug: string
+  dateSlug: string,
+  today: string
 ): Promise<EventDetail | null> {
   return sanity.fetch<EventDetail | null>(
     `*[_type == "event"
         && slug.current == $dateSlug
         && program->slug.current == $programSlug][0]{ ${DETAIL_FIELDS} }`,
-    { programSlug, dateSlug }
+    { programSlug, dateSlug, today }
   );
 }
 
 /** A one-off, which belongs to no program and so carries its own title. */
-export async function getStandaloneEvent(slug: string): Promise<EventDetail | null> {
+export async function getStandaloneEvent(slug: string, today: string): Promise<EventDetail | null> {
   return sanity.fetch<EventDetail | null>(
     `*[_type == "event"
         && slug.current == $slug
         && !defined(program)][0]{ ${DETAIL_FIELDS} }`,
-    { slug }
+    { slug, today }
   );
 }
 

@@ -10,15 +10,23 @@ export default {
   // HTML at build time; loaders run then, not on request.
   ssr: false,
   async prerender() {
-    const { getProgramSlugs, getEventPaths, getArtistSlugs, getExhibitionSlugs, getMediums } =
-      await import('./src/lib/sanity');
-    const [slugs, eventPaths, artistSlugs, exhibitionSlugs, mediums] = await Promise.all([
-      getProgramSlugs(),
-      getEventPaths(),
-      getArtistSlugs(),
-      getExhibitionSlugs(),
-      getMediums(),
-    ]);
+    const {
+      getProgramSlugs,
+      getEventPaths,
+      getEventPrograms,
+      getArtistSlugs,
+      getExhibitionSlugs,
+      getMediums,
+    } = await import('./src/lib/sanity');
+    const [slugs, eventPaths, eventPrograms, artistSlugs, exhibitionSlugs, mediums] =
+      await Promise.all([
+        getProgramSlugs(),
+        getEventPaths(),
+        getEventPrograms(),
+        getArtistSlugs(),
+        getExhibitionSlugs(),
+        getMediums(),
+      ]);
     return [
       // Static pages. Every route in app/routes.ts belongs here — one that is
       // missing still resolves in the browser via the SPA fallback, but it
@@ -39,6 +47,7 @@ export default {
       // Everything below comes from Sanity — nobody maintains this list.
       ...slugs.map((s) => `/programs/${s}`),
       ...eventPaths,
+      ...eventPrograms.map((p) => `/events/program/${p.slug}`),
       ...artistSlugs.map((s) => `/artists/${s}`),
       ...mediums.map((m) => `/artists/medium/${m.slug}`),
       ...exhibitionSlugs.map((s) => `/exhibitions/${s}`),

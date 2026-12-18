@@ -117,12 +117,24 @@ const navHeader = css({
   },
 });
 
+/**
+ * The nav item a page belongs to: its first path segment, so /events and
+ * /events/program/maker-mondays both mark Events. An event's own page sits
+ * under its program in the address (/programs/:program/:date), but people
+ * reach it from Events, so it marks Events.
+ */
+function navSection(pathname: string): string {
+  const parts = pathname.split('/').filter(Boolean);
+  if (parts[0] === 'programs' && parts.length >= 3) return '/events';
+  return parts.length ? `/${parts[0]}` : '/';
+}
+
 export function Navigation({
   mobileMenuOpen,
   setMobileMenuOpen,
 }: NavigationProps) {
   const location = useLocation();
-  const isActive = (path: string) => location.pathname === path;
+  const isActive = (path: string) => navSection(location.pathname) === path;
 
   return (
     <Box

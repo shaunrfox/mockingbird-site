@@ -11,6 +11,8 @@ export default [
     route('about', 'routes/about.tsx'),
     route('programs/:slug', 'routes/program.tsx'),
     route('events', 'routes/events.tsx'),
+    // Two segments after /events, so it never collides with a one-off at /events/:slug.
+    route('events/program/:slug', 'routes/events-program.tsx'),
     route('programs/:programSlug/:dateSlug', 'routes/event.tsx'),
     // One-offs have no program to sit under.
     route('events/:slug', 'routes/standalone-event.tsx'),
