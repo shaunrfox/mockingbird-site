@@ -1,9 +1,12 @@
 import { Link } from 'react-router';
-import { Box, Heading, Text } from '@okshaun/components';
+import { Box, Button, Divider, Heading, Text } from '@okshaun/components';
 import { link } from '@styled-system/recipes';
-import { Flex, VStack } from '@styled-system/jsx';
+import { css, cx } from '@styled-system/css';
+import { VStack } from '@styled-system/jsx';
 import { SiteWrapper } from '../../src/components/SiteWrapper';
 import { RichText } from '../../src/components/RichText';
+import { Event } from '../../src/components/Event/Event';
+import { PullQuote } from '../../src/components/PullQuote';
 import { eventHref, getProgram } from '../../src/lib/sanity';
 import type { Route } from './+types/program';
 
@@ -28,6 +31,9 @@ export function meta({ data }: Route.MetaArgs) {
   ];
 }
 
+/** How many upcoming dates sit beside the description. The rest are on the events page. */
+const UPCOMING_SHOWN = 4;
+
 function when(e: { date: string; startTime?: string; endTime?: string }) {
   const d = new Date(`${e.date}T12:00:00`).toLocaleDateString('en-US', {
     weekday: 'long',
@@ -46,66 +52,150 @@ function when(e: { date: string; startTime?: string; endTime?: string }) {
     : `${d}, ${clock(e.startTime)}`;
 }
 
+// From lg up: the description and the past dates on the left, the photo and
+// the upcoming dates on the right. On a phone the two columns dissolve
+// (display: contents) and `order` sets one sequence: description, upcoming,
+// photo, past.
+const columns = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '48',
+  lg: { flexDirection: 'row', gap: '64', alignItems: 'flex-start' },
+});
+// The columns split about 3 to 2, as on the board: 652 and 467px at 1280.
+const column = css({
+  display: 'contents',
+  lg: { display: 'flex', flexDirection: 'column', gap: '48', flex: '[3]', minWidth: '0' },
+});
+const aside = cx(column, css({ lg: { flex: '[2]' } }));
+
+// The photo is framed by CSS, never cropped at the source, with the
+// "Yellow offset" shadow (yellow.60 at 20%, 12px down and right, no blur).
+const photo = css({
+  display: 'block',
+  width: 'full',
+  aspectRatio: '[616 / 470]',
+  objectFit: 'cover',
+  bg: 'bg.neutral',
+  boxShadow: '[12px 12px 0 0 {colors.yellow.60/20}]',
+});
+
+
+const eyebrow = cx(
+  link({ underline: false }),
+  css({ textStyle: 'mono.md', textTransform: 'uppercase', letterSpacing: 'widest', color: 'text.subtlest' })
+);
+const arrowLink = cx(link({ underline: false }), css({ color: 'text' }));
+
 export default function ProgramPage({ loaderData }: Route.ComponentProps) {
   const { program } = loaderData;
+  const upcoming = program.upcoming.slice(0, UPCOMING_SHOWN);
+
   return (
-    <SiteWrapper>
-      <VStack alignItems="flex-start" gap="8" py="12">
+    <SiteWrapper alignItems="stretch">
+      <VStack alignItems="stretch" gap="40" pt="48" pb="64">
         <VStack alignItems="flex-start" gap="4">
+          <Text textStyle="mono.md">
+            <Link to="/programs" className={eyebrow}>
+              Programs
+            </Link>
+          </Text>
           <Heading as="h1">{program.name}</Heading>
           {program.ledBy && (
             <Text textStyle="body.md" color="text.subtle">
               with {program.ledBy}
             </Text>
           )}
-          <Text>{program.shortDescription}</Text>
         </VStack>
 
-        <RichText value={program.description} />
-
-        <Box>
-          <Heading as="h2">Upcoming</Heading>
-          {program.upcoming.length === 0 ? (
-            <Text>No dates on the calendar right now.</Text>
-          ) : (
-            <VStack alignItems="flex-start" gap="3">
-              {program.upcoming.map((e) => (
-                <Flex key={e._id} flexDir="column">
-                  <Text textStyle="heading.sm">
-                    <Link
-                      to={eventHref({ slug: e.slug, programSlug: program.slug })}
-                      className={link({ underline: false })}
-                    >
-                      {when(e)}
-                    </Link>
-                  </Text>
-                  {e.venueName ? <Text>{e.venueName}</Text> : null}
-                </Flex>
-              ))}
+        <Box className={columns}>
+          <Box className={column}>
+            <VStack alignItems="flex-start" gap="16" order={{ base: '1', lg: '0' }}>
+              <Text as="p" textStyle="body.lg" color="text">
+                {program.shortDescription}
+              </Text>
+              {/* The full description reads a step quieter than the lead above it. */}
+              <RichText value={program.description} tone="quiet" />
+              <Button as={Link} to="/contact" variant="hollow" size="sm">
+                {`Ask about ${program.name}`}
+              </Button>
             </VStack>
-          )}
-        </Box>
 
-        {program.past.length > 0 && (
-          <Box>
-            <Heading as="h2" id="past">
-              Past
-            </Heading>
-            <VStack alignItems="flex-start" gap="2">
-              {program.past.map((e) => (
-                <Text key={e._id}>
-                  <Link
-                    to={eventHref({ slug: e.slug, programSlug: program.slug })}
-                    className={link({ underline: false })}
-                  >
-                    {when(e)}
+            {program.past.length > 0 && (
+              <VStack alignItems="stretch" gap="24" order={{ base: '4', lg: '0' }}>
+                <Divider direction="horizontal" />
+                <Heading as="h2" level="h3" id="past">
+                  Past
+                </Heading>
+                <VStack alignItems="flex-start" gap="8">
+                  {program.past.map((e) => (
+                    <Text key={e._id} color="text.subtlest">
+                      <Link
+                        to={eventHref({ slug: e.slug, programSlug: program.slug })}
+                        className={link()}
+                      >
+                        {when(e)}
+                      </Link>
+                      {e.venueName ? ` · ${e.venueName}` : ''}
+                    </Text>
+                  ))}
+                </VStack>
+              </VStack>
+            )}
+          </Box>
+
+          <Box className={aside}>
+            {/* No gray box when there is no photo: the column just starts
+                with the dates. */}
+            {program.heroImage && (
+              <Box order={{ base: '3', lg: '0' }} pe="12" pb="12">
+                <img
+                  src={`${program.heroImage.url}?w=1000&auto=format`}
+                  alt=""
+                  loading="lazy"
+                  className={photo}
+                  style={
+                    program.heroImage.hotspot
+                      ? {
+                          objectPosition: `${program.heroImage.hotspot.x * 100}% ${program.heroImage.hotspot.y * 100}%`,
+                        }
+                      : undefined
+                  }
+                />
+              </Box>
+            )}
+
+            <VStack alignItems="flex-start" gap="16" order={{ base: '2', lg: '0' }}>
+              <Heading as="h2" level="h3">
+                Upcoming
+              </Heading>
+              {upcoming.length === 0 ? (
+                <Text as="p">No dates on the calendar right now.</Text>
+              ) : (
+                <VStack alignItems="flex-start" gap="16">
+                  {upcoming.map((e) => (
+                    <Event key={e._id} event={e} layout="mini" />
+                  ))}
+                </VStack>
+              )}
+              {/* The events filter page exists only for a program with dates. */}
+              {(program.upcoming.length > 0 || program.past.length > 0) && (
+                <Text textStyle="mono.md">
+                  <Link to={`/events/program/${program.slug}`} className={arrowLink}>
+                    All {program.name} →
                   </Link>
-                  {e.venueName ? ` · ${e.venueName}` : ''}
                 </Text>
-              ))}
+              )}
             </VStack>
           </Box>
-        )}
+        </Box>
+
+        <Box pt="24">
+          <PullQuote
+            quote="All creative work builds on what came before."
+            cite="Austin Kleon, Steal Like an Artist"
+          />
+        </Box>
       </VStack>
     </SiteWrapper>
   );
