@@ -33,13 +33,29 @@ jobs:
           node-version-file: '.nvmrc'
           cache: 'npm'
 
+      # The daily run builds only when a page would change: the live site's
+      # build-info.json holds a fingerprint of the Sanity content and the next
+      # date an event moves to Past. A push, a manual run, or a publish
+      # dispatch skips this step and always builds. The check needs no
+      # packages, so it runs before npm ci.
+      - name: Check for changes
+        id: check
+        if: github.event_name == 'schedule'
+        run: node scripts/build-info.ts check
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          VITE_SANITY_PROJECT_ID: ${{ secrets.VITE_SANITY_PROJECT_ID }}
+          VITE_SANITY_DATASET: ${{ secrets.VITE_SANITY_DATASET }}
+
       - name: Install dependencies
+        if: steps.check.outputs.build != 'false'
         run: npm ci
 
       # Content is read from Sanity here, not in the browser. Every program
       # and event page in the dataset becomes a real HTML file in this step,
       # so a deploy is how published content reaches the site.
       - name: Build
+        if: steps.check.outputs.build != 'false'
         run: npm run build
         env:
           VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}
@@ -47,6 +63,7 @@ jobs:
           VITE_SANITY_DATASET: ${{ secrets.VITE_SANITY_DATASET }}
 
       - name: Deploy
+        if: steps.check.outputs.build != 'false'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}

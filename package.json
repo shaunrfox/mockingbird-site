@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "panda codegen --watch & react-router dev",
     "typecheck": "react-router typegen && tsc -b",
-    "build": "panda codegen && npm run typecheck && tsx scripts/build-ics.ts && react-router build && cp build/client/__spa-fallback.html build/client/404.html",
+    "build": "panda codegen && npm run typecheck && tsx scripts/build-ics.ts && react-router build && cp build/client/__spa-fallback.html build/client/404.html && node scripts/build-info.ts write",
     "panda": "panda codegen",
     "lint": "eslint .",
     "preview": "npx --yes serve build/client",
