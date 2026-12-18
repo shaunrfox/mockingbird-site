@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   Box,
   IconButton,
@@ -38,19 +38,8 @@ export function Header({ ...props }: HeaderProps) {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Escape closes the open menu and puts focus back on the button that
-  // opened it, so a keyboard user is not left inside a hidden panel.
-  useEffect(() => {
-    if (!mobileMenuOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      setMobileMenuOpen(false);
-      document.getElementById('menu-toggle')?.focus();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [mobileMenuOpen]);
-
+  // Navigation holds focus in the open phone menu, closes it on Escape, and
+  // puts focus back on this button.
   return (
     <Box as='header' className={cx(headerStyle, className)} {...otherProps}>
       <SiteWrapper
