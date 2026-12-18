@@ -10,7 +10,7 @@ import { YellowCard } from "../components/YellowCard";
 import { MaryOliver } from "../components/MaryOliver";
 import { OffsetPhoto } from "../components/OffsetPhoto";
 import { eventHref, type FeaturedEvent, type HomeProgram, type ListEvent } from "../lib/sanity";
-import { shortDate, timeRange } from "../lib/event-format";
+import { eventWhen } from "../lib/event-format";
 
 type HomeProps = {
   featuredEvent?: FeaturedEvent | null;
@@ -71,7 +71,6 @@ function focalPoint(img?: { hotspot?: { x: number; y: number } }) {
 
 /** The hero's right side when an event is featured: its image, then the date. */
 function FeaturedEventCard({ event: e }: { event: FeaturedEvent }) {
-  const time = timeRange(e.startTime, e.endTime);
   return (
     <Box className={featuredCard}>
       {e.image ? (
@@ -89,7 +88,7 @@ function FeaturedEventCard({ event: e }: { event: FeaturedEvent }) {
             {e.title}
           </Heading>
           <Text textStyle="mono.sm" color="text" lineHeight="tight">
-            {time ? `${shortDate(e.date)} · ${time}` : shortDate(e.date)}
+            {eventWhen(e)}
           </Text>
           {e.description ? (
             <Text as="p" textStyle="body.sm" color="text.subtlest">

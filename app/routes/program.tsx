@@ -7,7 +7,8 @@ import { SiteWrapper } from '../../src/components/SiteWrapper';
 import { RichText } from '../../src/components/RichText';
 import { Event } from '../../src/components/Event/Event';
 import { PullQuote } from '../../src/components/PullQuote';
-import { eventHref, getProgram } from '../../src/lib/sanity';
+import { eventHref, getProgram, type ProgramEvent } from '../../src/lib/sanity';
+import { eventDates, eventTimes } from '../../src/lib/event-format';
 import type { Route } from './+types/program';
 
 /**
@@ -34,22 +35,19 @@ export function meta({ data }: Route.MetaArgs) {
 /** How many upcoming dates sit beside the description. The rest are on the events page. */
 const UPCOMING_SHOWN = 4;
 
-function when(e: { date: string; startTime?: string; endTime?: string }) {
-  const d = new Date(`${e.date}T12:00:00`).toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
+/** "Friday, December 11, 7pm–9pm", or a range for an event over several days. */
+function when(e: ProgramEvent) {
+  const dates = eventDates(e, {
+    single: (d) =>
+      new Date(`${d}T12:00:00`).toLocaleDateString('en-US', {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+      }),
+    year: false,
   });
-  if (!e.startTime) return d;
-  const clock = (t: string) => {
-    const [h, m] = t.split(':').map(Number);
-    const suffix = h >= 12 ? 'pm' : 'am';
-    const hour = h % 12 === 0 ? 12 : h % 12;
-    return m ? `${hour}:${String(m).padStart(2, '0')}${suffix}` : `${hour}${suffix}`;
-  };
-  return e.endTime
-    ? `${d}, ${clock(e.startTime)}–${clock(e.endTime)}`
-    : `${d}, ${clock(e.startTime)}`;
+  const time = eventTimes(e);
+  return time ? `${dates}, ${time}` : dates;
 }
 
 // From lg up: the description and the past dates on the left, the photo and
@@ -134,7 +132,8 @@ export default function ProgramPage({ loaderData }: Route.ComponentProps) {
                         to={eventHref({ slug: e.slug, programSlug: program.slug })}
                         className={link()}
                       >
-                        {when(e)}
+                        {/* A date with its own title names it: the program name is the page. */}
+                        {e.title ? `${e.title}, ${when(e)}` : when(e)}
                       </Link>
                       {e.venueName ? ` · ${e.venueName}` : ''}
                     </Text>

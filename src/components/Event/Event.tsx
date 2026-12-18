@@ -4,7 +4,7 @@ import { link } from '@styled-system/recipes';
 import { css, cx } from '@styled-system/css';
 import { Flex } from '@styled-system/jsx';
 import { eventHref, type ListEvent } from '../../lib/sanity';
-import { badgeDate, longDate, shortDate, timeRange } from '../../lib/event-format';
+import { badgeDate, eventDates, eventTimes, eventWhen, longDate } from '../../lib/event-format';
 import { DateBadge } from './DateBadge';
 
 // Figma shows card links in the text color, not the blue link color.
@@ -57,14 +57,16 @@ type EventProps = {
  * Shared by /events and the home page.
  */
 export function Event({ event: e, layout = 'full', showDescription = true }: EventProps) {
-  const time = timeRange(e.startTime, e.endTime);
-  const when = time ? `${shortDate(e.date)} · ${time}` : shortDate(e.date);
+  // The badge shows the first day. The line beside it shows every day.
+  const when = eventWhen(e);
   const href = eventHref(e);
 
   // A badge shows "JAN 11", and a run of minis repeats the same title. The
   // spoken name carries what the eye gets from the layout around the link:
   // the title, the full date, and the time.
-  const label = [e.title, longDate(e.date), time].filter(Boolean).join(', ');
+  const label = [e.title, eventDates(e, { single: longDate }), eventTimes(e)]
+    .filter(Boolean)
+    .join(', ');
 
   if (layout === 'badge') {
     const { month, day } = badgeDate(e.date);

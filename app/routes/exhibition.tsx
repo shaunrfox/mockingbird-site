@@ -9,6 +9,7 @@ import { ContentImage } from '../../src/components/ContentImage';
 import { ArtistCard } from '../../src/components/ArtistCard/ArtistCard';
 import { exhibitionDates } from '../../src/lib/exhibition-format';
 import { eventHref, getExhibition } from '../../src/lib/sanity';
+import { eventDates } from '../../src/lib/event-format';
 import type { Route } from './+types/exhibition';
 
 const arrowLink = cx(link({ underline: false }), css({ color: 'text' }));
@@ -116,10 +117,14 @@ export default function Exhibition({ loaderData }: Route.ComponentProps) {
                       </Link>
                     </Text>
                     <Text>
-                      {new Date(`${ev.date}T12:00:00`).toLocaleDateString('en-US', {
-                        weekday: 'long',
-                        month: 'long',
-                        day: 'numeric',
+                      {eventDates(ev, {
+                        single: (d) =>
+                          new Date(`${d}T12:00:00`).toLocaleDateString('en-US', {
+                            weekday: 'long',
+                            month: 'long',
+                            day: 'numeric',
+                          }),
+                        year: false,
                       })}
                       {ev.venueName ? ` · ${ev.venueName}` : ''}
                     </Text>

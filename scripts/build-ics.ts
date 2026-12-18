@@ -44,8 +44,13 @@ const esc = (s: string) =>
 const stamp = (d: string, t?: string) =>
   `${d.replace(/-/g, '')}T${(t ?? '00:00').replace(':', '')}00`;
 
+/** YYYY-MM-DD plus n days. Pure date math, so the machine's zone cannot shift it. */
+const addDays = (d: string, n: number) =>
+  new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+
 async function main() {
   const { getEventsList, eventHref } = await import('../src/lib/sanity');
+  const { lastDay } = await import('../src/lib/event-format');
   const today = new Date().toISOString().slice(0, 10);
   const { upcoming, past } = await getEventsList(today);
 
@@ -72,17 +77,23 @@ async function main() {
     lines.push(`UID:${e._id}@${DOMAIN}`);
     lines.push(`DTSTAMP:${now}`);
 
+    // The last day is the date for a one-day event, or endDate for a longer one.
+    const last = lastDay(e);
     if (e.startTime) {
       lines.push(`DTSTART;TZID=${ZONE}:${stamp(e.date, e.startTime)}`);
-      // No end time is common — 115 of 191 source events had one. Omitting
-      // DTEND leaves the client to show it as an instant, which is honest.
-      if (e.endTime) lines.push(`DTEND;TZID=${ZONE}:${stamp(e.date, e.endTime)}`);
+      if (e.endTime) {
+        // The end time is on the last day.
+        lines.push(`DTEND;TZID=${ZONE}:${stamp(last, e.endTime)}`);
+      } else if (last !== e.date) {
+        // Several days and no end time: it ends when its last day does.
+        lines.push(`DTEND;TZID=${ZONE}:${stamp(addDays(last, 1))}`);
+      }
+      // One day and no end time is common — 115 of 191 source events had one.
+      // Omitting DTEND leaves the client to show it as an instant, which is honest.
     } else {
-      // All-day: DTEND is exclusive, so it is the following day.
-      const next = new Date(`${e.date}T12:00:00`);
-      next.setDate(next.getDate() + 1);
+      // All-day: DTEND is exclusive, so it is the day after the last day.
       lines.push(`DTSTART;VALUE=DATE:${e.date.replace(/-/g, '')}`);
-      lines.push(`DTEND;VALUE=DATE:${next.toISOString().slice(0, 10).replace(/-/g, '')}`);
+      lines.push(`DTEND;VALUE=DATE:${addDays(last, 1).replace(/-/g, '')}`);
     }
 
     lines.push(fold(`SUMMARY:${esc(e.title)}`));
