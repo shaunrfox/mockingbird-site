@@ -141,11 +141,11 @@ export function ForChurches() {
       ]}
       closing="We’d love to hear what your artists need."
       contactLabel="Get in touch"
-      // Needs the NIV copyright notice before launch, in the publisher's wording.
       quote={
         <PullQuote
           quote="The heavens declare the glory of God; the skies proclaim the work of his hands."
           cite="Psalm 19:1 (NIV)"
+          notice="Scripture quotation taken from The Holy Bible, New International Version® NIV®. Copyright © 1973, 1978, 1984, 2011 by Biblica, Inc.™ Used by permission. All rights reserved worldwide."
         />
       }
     />
