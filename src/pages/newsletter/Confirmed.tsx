@@ -80,7 +80,7 @@ export default function NewsletterConfirmed() {
           Back to the site
         </Button>
         {!prefersReducedMotion && (
-          <Button onClick={fireConfetti} variant='subtle' size='lg'>
+          <Button onClick={fireConfetti} variant='ghost' size='lg'>
             Celebrate
           </Button>
         )}
