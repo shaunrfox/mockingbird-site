@@ -1,9 +1,15 @@
+import { Link } from 'react-router';
 import { Box, Heading, Text } from '@okshaun/components';
+import { css, cx } from '@styled-system/css';
+import { link } from '@styled-system/recipes';
 import { Grid, VStack } from '@styled-system/jsx';
 import { SiteWrapper } from '../components/SiteWrapper';
 import { TagList } from '../components/Tag/Tag';
 import { ArtistCard } from '../components/ArtistCard/ArtistCard';
+import { PullQuote } from '../components/PullQuote';
 import type { ArtistCard as ArtistCardData, Medium } from '../lib/sanity';
+
+const arrowLink = cx(link({ underline: false }), css({ color: 'text' }));
 
 export const mediumHref = (m: Medium) => `/artists/medium/${m.slug}`;
 
@@ -48,7 +54,8 @@ export function ArtistsIndex({ artists, mediums, current }: Props) {
         ) : (
           <Grid
             as="ul"
-            columns={{ base: 1, sm: 2, lg: 3, xl: 4 }}
+            // Four across from 1024px. The exhibition page uses the same columns.
+            columns={{ base: 1, sm: 2, lg: 4 }}
             gap="24"
             width="full"
             listStyle="none"
@@ -62,6 +69,19 @@ export function ArtistsIndex({ artists, mediums, current }: Props) {
             ))}
           </Grid>
         )}
+
+        <Text as="p" textStyle="mono.md">
+          <Link to="/exhibitions" className={arrowLink}>
+            See past exhibitions →
+          </Link>
+        </Text>
+
+        <Box width="full" pt="40">
+          <PullQuote
+            quote="The writer should never be ashamed of staring."
+            cite="Flannery O’Connor, Mystery and Manners"
+          />
+        </Box>
       </VStack>
     </SiteWrapper>
   );
