@@ -58,7 +58,7 @@ export function Header({ ...props }: HeaderProps) {
           altText='Toggle menu'
           aria-label='Toggle menu'
           aria-expanded={mobileMenuOpen}
-          display={{ base: 'flex', md: 'none' }}
+          display={{ base: 'flex', lg: 'none' }}
         />
         <Navigation
           mobileMenuOpen={mobileMenuOpen}

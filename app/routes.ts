@@ -20,7 +20,6 @@ export default [
     route('exhibitions', 'routes/exhibitions.tsx'),
     route('exhibitions/:slug', 'routes/exhibition.tsx'),
     route('programs', 'routes/programs.tsx'),
-    route('news', 'routes/news.tsx'),
     route('donate', 'routes/donate.tsx'),
     route('contact', 'routes/contact.tsx'),
     // Any address no route above matches.
