@@ -40,8 +40,10 @@ export type Program = {
   ledBy?: string;
   shortDescription: string;
   description?: unknown[];
+  heroImage?: { url: string; hotspot?: { x: number; y: number } };
   registrationEnabled: boolean;
-  upcoming: ProgramEvent[];
+  /** Every date ahead. The page shows the first four, as Mini events. */
+  upcoming: ListEvent[];
   past: ProgramEvent[];
 };
 
@@ -67,6 +69,10 @@ export type ProgramCard = {
   heroImage?: { url: string; hotspot?: { x: number; y: number } };
   /** How many dates are still ahead, so the card can say so without a second query. */
   upcomingCount: number;
+  /** When it meets, such as "Mondays, 7:30pm". Optional: older documents have none. */
+  rhythm?: string;
+  /** The next four dates, soonest first, for the date badges on /programs. */
+  next: ListEvent[];
 };
 
 /**
@@ -77,10 +83,12 @@ export async function getPrograms(today: string): Promise<ProgramCard[]> {
   return sanity.fetch(
     `*[_type == "program" && defined(slug.current) && status != "retired"]
       | order(name asc) {
-        _id, name, ledBy, kind, status, shortDescription,
+        _id, name, ledBy, kind, status, shortDescription, rhythm,
         "slug": slug.current,
         "heroImage": heroImage{"url": asset->url, hotspot},
-        "upcomingCount": count(*[_type == "event" && program._ref == ^._id && date >= $today])
+        "upcomingCount": count(*[_type == "event" && program._ref == ^._id && date >= $today]),
+        "next": *[_type == "event" && program._ref == ^._id && date >= $today]
+          | order(date asc) [0...4] { ${LIST_FIELDS} }
       }`,
     { today }
   );
@@ -103,9 +111,10 @@ export async function getProgram(slug: string, today: string): Promise<Program |
       ledBy,
       shortDescription,
       description,
+      "heroImage": heroImage{"url": asset->url, hotspot},
       "registrationEnabled": coalesce(registration.enabled, false),
       "upcoming": *[_type == "event" && program._ref == ^._id && date >= $today]
-        | order(date asc) { ${EVENT_FIELDS} },
+        | order(date asc) { ${LIST_FIELDS} },
       "past": *[_type == "event" && program._ref == ^._id && date < $today]
         | order(date desc) [0...12] { ${EVENT_FIELDS} }
     }`,
@@ -495,10 +504,12 @@ export async function getHomeContent(today: string, limit = 3): Promise<HomeCont
       "featured": *[_type == "program" && featureOnHome == true
                     && status == "active" && defined(slug.current)]
         | order(name asc) {
-          _id, name, ledBy, kind, status, shortDescription,
+          _id, name, ledBy, kind, status, shortDescription, rhythm,
           "slug": slug.current,
           "heroImage": heroImage{"url": asset->url},
-          "upcomingCount": count(*[_type == "event" && program._ref == ^._id && date >= $today])
+          "upcomingCount": count(*[_type == "event" && program._ref == ^._id && date >= $today]),
+          "next": *[_type == "event" && program._ref == ^._id && date >= $today]
+            | order(date asc) [0...4] { ${LIST_FIELDS} }
         },
       "upcoming": *[_type == "event" && date >= $today]
         | order(date asc) [0...$limit] { ${LIST_FIELDS} }
