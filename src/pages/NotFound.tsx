@@ -3,6 +3,7 @@ import { Button, Heading, Text } from '@okshaun/components';
 import { Flex, VStack } from '@styled-system/jsx';
 import { SiteWrapper } from '../components/SiteWrapper';
 import { PullQuote } from '../components/PullQuote';
+import { Logo } from '../components/Logo';
 
 type Props = {
   /** Set for an error that is not a missing page, such as a failed load. */
@@ -31,9 +32,8 @@ export function NotFound({ failed = false }: Props) {
           rounded="16"
         >
           <Flex flexDir="column" alignItems="center">
-            <Text fontSize="32" textAlign="center" aria-hidden="true">
-              🐦
-            </Text>
+            {/* Decorative: the heading beside it carries the meaning. */}
+            <Logo variant='mkbd-sm-bird' width='40' color='bg.neutral.bold' altText='' />
             <Heading as="h1" textAlign="center">
               {failed ? 'Something went wrong' : 'Page not found'}
             </Heading>
