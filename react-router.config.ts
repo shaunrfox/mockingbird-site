@@ -39,6 +39,9 @@ export default {
       '/exhibitions',
       '/donate',
       '/contact',
+      '/first-time',
+      '/partner',
+      '/for-churches',
       // The Worker redirects people to these after a newsletter confirmation,
       // so they are landing pages arrived at cold, not client-side routes.
       '/newsletter/confirmed',

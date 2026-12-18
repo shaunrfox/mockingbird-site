@@ -24,6 +24,9 @@ export default [
     route('programs', 'routes/programs.tsx'),
     route('donate', 'routes/donate.tsx'),
     route('contact', 'routes/contact.tsx'),
+    route('first-time', 'routes/first-time.tsx'),
+    route('partner', 'routes/partner.tsx'),
+    route('for-churches', 'routes/for-churches.tsx'),
     // Any address no route above matches.
     route('*', 'routes/not-found.tsx'),
   ]),
