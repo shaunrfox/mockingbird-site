@@ -49,7 +49,6 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
     q: 'What should I bring?',
     a: 'Whatever you’re working on. At Artist Mornings, you can also just come see what others are making.',
   },
-  { q: 'Do I need to sign up?', a: 'No signup needed for most gatherings — just come along.' },
   {
     q: 'Where do you meet?',
     a: (
