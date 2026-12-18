@@ -14,7 +14,6 @@ const navigationItems = [
   { path: '/programs', label: 'Programs' },
   { path: '/events', label: 'Events' },
   { path: '/artists', label: 'Artists' },
-  { path: '/news', label: 'News' },
   { path: '/about', label: 'About' },
   { path: '/contact', label: 'Contact' },
 ];
@@ -24,9 +23,23 @@ const navigationItems = [
 const donateStyle = css({
   textDecoration: 'none',
   width: 'full',
-  textAlign: 'center',
-  md: {
+  justifyContent: 'center',
+  lg: {
     width: 'fit',
+  },
+});
+
+// In the open menu the button lines up with the link text above it.
+const donateWrap = css({
+  width: 'full',
+  px: '24',
+  py: '16',
+  xs: {
+    px: '16',
+  },
+  lg: {
+    width: 'fit',
+    p: '0',
   },
 });
 
@@ -67,7 +80,7 @@ const navStyle = css({
   sm: {
     right: '48',
   },
-  md: {
+  lg: {
     position: 'relative',
     top: '0',
     right: '0',
@@ -99,7 +112,7 @@ const navHeader = css({
       mx: '16',
     },
   },
-  md: {
+  lg: {
     display: 'none',
   },
 });
@@ -141,14 +154,16 @@ export function Navigation({
         </NavLink>
       ))}
 
-      <Button
-        href='/donate'
-        variant='primary'
-        onClick={() => setMobileMenuOpen(false)}
-        className={donateStyle}
-      >
-        Donate
-      </Button>
+      <Box className={donateWrap}>
+        <Button
+          href='/donate'
+          variant='primary'
+          onClick={() => setMobileMenuOpen(false)}
+          className={donateStyle}
+        >
+          Donate
+        </Button>
+      </Box>
     </Box>
   );
 }

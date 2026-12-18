@@ -29,7 +29,6 @@ export default {
       '/events',
       '/artists',
       '/exhibitions',
-      '/news',
       '/donate',
       '/contact',
       // The Worker redirects people to these after a newsletter confirmation,

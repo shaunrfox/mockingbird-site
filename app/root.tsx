@@ -31,6 +31,8 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="stylesheet" href="https://use.typekit.net/gsh7kwc.css" />
+        {/* Defines <givebutter-widget>, used on /donate. */}
+        <script async src="https://widgets.givebutter.com/latest.umd.cjs?acct=PSYXuqtDp9LtxC5I&p=other" />
         <Meta />
         <Links />
       </head>

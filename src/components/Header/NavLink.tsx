@@ -37,7 +37,7 @@ const navLinkStyle = css({
   xs: {
     px: '16',
   },
-  md: {
+  lg: {
     fontSize: '16',
     width: 'fit',
     bg: 'transparent',
