@@ -8,5 +8,11 @@ export async function loader() {
 }
 
 export default function HomeRoute({ loaderData }: Route.ComponentProps) {
-  return <Home featured={loaderData.featured} upcoming={loaderData.upcoming} />;
+  return (
+    <Home
+      featuredEvent={loaderData.featuredEvent}
+      upcoming={loaderData.upcoming}
+      programs={loaderData.programs}
+    />
+  );
 }

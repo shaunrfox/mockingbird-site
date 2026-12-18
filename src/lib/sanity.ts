@@ -487,35 +487,64 @@ export async function getExhibition(slug: string): Promise<ExhibitionDetail | nu
  * Home page
  * ------------------------------------------------------------------ */
 
+/** A program as Home lists it: a photo row, or a name and a line of text. */
+export type HomeProgram = {
+  _id: string;
+  name: string;
+  slug: string;
+  kind: 'ongoing' | 'limited';
+  /** Who leads it, shown as "with …". Empty means no line. */
+  ledBy?: string;
+  shortDescription: string;
+  heroImage?: { url: string; hotspot?: { x: number; y: number } };
+  featureOnHome: boolean;
+};
+
+/** The event in the hero. Its image falls back to its program's photo. */
+export type FeaturedEvent = ListEvent & {
+  image?: { url: string; hotspot?: { x: number; y: number } };
+};
+
 export type HomeContent = {
-  featured: ProgramCard[];
+  /** The soonest upcoming event with "Feature on the home page" set, or null. */
+  featuredEvent: FeaturedEvent | null;
   upcoming: ListEvent[];
+  /** Every program that is not retired, by name. */
+  programs: HomeProgram[];
 };
 
 /**
- * The two things on the home page that go stale: what is coming up, and
- * which programs the board wants led with. Both are editable — before this
- * the home page was entirely hardcoded, so `featureOnHome` existed in the
- * studio and changed nothing.
+ * Everything on the home page that comes from the studio. Every field it
+ * reads is optional: before the event field ships there is simply no
+ * featured event, and the hero shows the photo instead.
  */
-export async function getHomeContent(today: string, limit = 3): Promise<HomeContent> {
-  return sanity.fetch(
+export async function getHomeContent(today: string, limit = 6): Promise<HomeContent> {
+  const content: HomeContent = await sanity.fetch(
     `{
-      "featured": *[_type == "program" && featureOnHome == true
-                    && status == "active" && defined(slug.current)]
-        | order(name asc) {
-          _id, name, ledBy, kind, status, shortDescription, rhythm,
-          "slug": slug.current,
-          "heroImage": heroImage{"url": asset->url},
-          "upcomingCount": count(*[_type == "event" && program._ref == ^._id && date >= $today]),
-          "next": *[_type == "event" && program._ref == ^._id && date >= $today]
-            | order(date asc) [0...4] { ${LIST_FIELDS} }
+      "featuredEvent": *[_type == "event" && featureOnHome == true && date >= $today]
+        | order(date asc) [0] {
+          ${LIST_FIELDS},
+          "description": coalesce(program->shortDescription, pt::text(noteOverride)),
+          "image": coalesce(image, program->heroImage){"url": asset->url, hotspot}
         },
       "upcoming": *[_type == "event" && date >= $today]
-        | order(date asc) [0...$limit] { ${LIST_FIELDS} }
+        | order(date asc) [0...$fetch] { ${LIST_FIELDS} },
+      "programs": *[_type == "program" && defined(slug.current) && status != "retired"]
+        | order(name asc) {
+          _id, name, ledBy, kind, shortDescription,
+          "slug": slug.current,
+          "featureOnHome": coalesce(featureOnHome, false),
+          "heroImage": heroImage{"url": asset->url, hotspot}
+        }
     }`,
-    { today, limit }
+    // One extra, so the list still has six when the featured event is among them.
+    { today, fetch: limit + 1 }
   );
+  const featuredId = content.featuredEvent?._id;
+  return {
+    ...content,
+    upcoming: content.upcoming.filter((e) => e._id !== featuredId).slice(0, limit),
+  };
 }
 
 /* ------------------------------------------------------------------ *

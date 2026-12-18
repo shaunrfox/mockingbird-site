@@ -1,59 +1,254 @@
 import { Link } from "react-router";
-import { Box, Divider, Heading, Text } from "@okshaun/components";
+import { Box, Button, Divider, Heading, Text } from "@okshaun/components";
 import { link } from "@styled-system/recipes";
+import { css, cx } from "@styled-system/css";
+import { Flex, Grid, VStack } from "@styled-system/jsx";
 import { SiteWrapper } from "../components/SiteWrapper";
-import { Flex, VStack } from "@styled-system/jsx";
-import { type ListEvent, type ProgramCard } from "../lib/sanity";
 import { Event } from "../components/Event/Event";
+import { DateBadge } from "../components/Event/DateBadge";
+import { YellowCard } from "../components/YellowCard";
+import { MaryOliver } from "../components/MaryOliver";
+import { eventHref, type FeaturedEvent, type HomeProgram, type ListEvent } from "../lib/sanity";
+import { shortDate, timeRange } from "../lib/event-format";
 
 type HomeProps = {
-  featured?: ProgramCard[];
+  featuredEvent?: FeaturedEvent | null;
   upcoming?: ListEvent[];
+  programs?: HomeProgram[];
 };
 
-export default function Home({ featured = [], upcoming = [] }: HomeProps) {
+const arrowLink = cx(link({ underline: false }), css({ color: "text" }));
+const nameLink = cx(link({ underline: false, bold: true }), css({ color: "text" }));
+
+// Photos are framed by CSS, never cropped at the source, with the "Yellow
+// offset" shadow (yellow.60 at 20%, 12px down and right, no blur).
+const offsetShadow = "[12px 12px 0 0 {colors.yellow.60/20}]";
+
+const heroPhoto = css({
+  display: "block",
+  width: "full",
+  aspectRatio: "[4 / 3]",
+  objectFit: "cover",
+  bg: "bg.neutral",
+  boxShadow: offsetShadow,
+});
+
+// 616 × 470 in Figma, at most 384 wide.
+const programPhoto = css({
+  display: "block",
+  width: "full",
+  maxWidth: "[384px]",
+  aspectRatio: "[616 / 470]",
+  objectFit: "cover",
+  boxShadow: offsetShadow,
+});
+
+const featuredCard = css({
+  width: "full",
+  bg: "surface",
+  borderWidth: "1",
+  borderStyle: "solid",
+  borderColor: "border",
+  boxShadow: offsetShadow,
+});
+
+const featuredPhoto = css({
+  display: "block",
+  width: "full",
+  aspectRatio: "[16 / 9]",
+  objectFit: "cover",
+});
+
+const eyebrow = css({
+  textStyle: "body.md",
+  fontFamily: "sans",
+  textTransform: "uppercase",
+  fontWeight: "bold",
+  color: "text.subtlest",
+});
+
+// Six dates at md and up, four on a phone. The phone list ends sooner and
+// points to the calendar instead.
+const PHONE_DATES = 4;
+
+function focalPoint(img?: { hotspot?: { x: number; y: number } }) {
+  return img?.hotspot
+    ? { objectPosition: `${img.hotspot.x * 100}% ${img.hotspot.y * 100}%` }
+    : undefined;
+}
+
+/** The hero's right side when an event is featured: its image, then the date. */
+function FeaturedEventCard({ event: e }: { event: FeaturedEvent }) {
+  const time = timeRange(e.startTime, e.endTime);
+  return (
+    <Box className={featuredCard}>
+      {e.image ? (
+        <img
+          src={`${e.image.url}?w=1200&auto=format`}
+          alt=""
+          className={featuredPhoto}
+          style={focalPoint(e.image)}
+        />
+      ) : null}
+      <Flex gap="16" alignItems="flex-start" p={{ base: "16", md: "24" }}>
+        <DateBadge date={e.date} />
+        <VStack alignItems="flex-start" gap="8" minWidth="0">
+          <Heading as="h2" level="h4">
+            {e.title}
+          </Heading>
+          <Text textStyle="mono.sm" color="text" lineHeight="tight">
+            {time ? `${shortDate(e.date)} · ${time}` : shortDate(e.date)}
+          </Text>
+          {e.description ? (
+            <Text as="p" textStyle="body.sm" color="text.subtlest">
+              {e.description}
+            </Text>
+          ) : null}
+          <Text as="p" textStyle="mono.sm">
+            <Link to={eventHref(e)} className={arrowLink} aria-label={`View event details: ${e.title}`}>
+              View event details →
+            </Link>
+          </Text>
+        </VStack>
+      </Flex>
+    </Box>
+  );
+}
+
+/**
+ * A featured program: photo on one side, text on the other, alternating. On a
+ * phone the photo sits above the text. A program without a photo shows its
+ * text alone rather than an empty frame.
+ */
+function ProgramRow({ program: p, photoFirst }: { program: HomeProgram; photoFirst: boolean }) {
+  return (
+    <Flex
+      direction={{ base: "column", md: photoFirst ? "row" : "row-reverse" }}
+      gap={{ base: "32", md: "64" }}
+      alignItems={{ base: "flex-start", md: "center" }}
+      width="full"
+    >
+      {p.heroImage ? (
+        <Flex flex="1" width="full" justifyContent={{ base: "flex-start", md: photoFirst ? "flex-start" : "flex-end" }}>
+          <img
+            src={`${p.heroImage.url}?w=800&auto=format`}
+            alt=""
+            loading="lazy"
+            className={programPhoto}
+            style={focalPoint(p.heroImage)}
+          />
+        </Flex>
+      ) : null}
+      <VStack flex="1" alignItems="flex-start" gap="16" maxWidth="[448px]">
+        {/* The name and who leads it read as one unit, so they sit closer than the rest. */}
+        <VStack alignItems="flex-start" gap="4">
+          <Heading as="h3" level="h4">
+            {p.name}
+          </Heading>
+          {p.ledBy ? (
+            <Text textStyle="body.md" color="text.subtle">
+              with {p.ledBy}
+            </Text>
+          ) : null}
+        </VStack>
+        <Text as="p" textStyle="body.lg" color="text.subtlest">
+          {p.shortDescription}
+        </Text>
+        <Button as={Link} to={`/programs/${p.slug}`} variant="primary" size="sm" iconAfter="arrow-right">
+          {`Explore ${p.name}`}
+        </Button>
+      </VStack>
+    </Flex>
+  );
+}
+
+export default function Home({ featuredEvent = null, upcoming = [], programs = [] }: HomeProps) {
+  // The first two programs marked "Feature on the home page" get photo rows.
+  // Everything else is listed below them: weekly and monthly programs first,
+  // then the yearly and cohort ones, as on /programs.
+  const rows = programs.filter((p) => p.featureOnHome).slice(0, 2);
+  const rest = programs
+    .filter((p) => !rows.includes(p))
+    .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "ongoing" ? -1 : 1));
+
   return (
     <>
-      <SiteWrapper gap="64" py="64">
-        <Heading as="h1" textStyle="heading.sm" maxWidth="lg">
-          Mockingbird Arts is a new nonprofit serving artists and the people of
-          Austin, through hospitality, artist formation, and cultural engagement
-          for the common good.
-        </Heading>
-        <Text textStyle="mono.lg" textTransform="uppercase" textAlign="center">
-          <Box as="span" whiteSpace="nowrap">
-            Artists in community
-          </Box>{" "}
-          •{" "}
-          <Box as="span" whiteSpace="nowrap">
-            Engaging the city
-          </Box>{" "}
-          •{" "}
-          <Box as="span" whiteSpace="nowrap">
-            Enriching the culture
+      <SiteWrapper py={{ base: "48", lg: "64" }}>
+        <Flex
+          direction={{ base: "column", lg: "row" }}
+          gap={{ base: "40", lg: "64" }}
+          alignItems={{ base: "stretch", lg: "center" }}
+          width="full"
+        >
+          <VStack flex="1" alignItems="flex-start" gap="24" minWidth="0">
+            <VStack alignItems="flex-start" gap="16">
+              <Heading as="h1">
+                Mockingbird Arts is a community in Austin for artists who want to grow.
+              </Heading>
+              <Text as="p" textStyle="body.lg" color="text.subtlest">
+                We offer artists&rsquo; gatherings, discipline-specific groups (guilds),
+                facilitated critique, and other growth opportunities.
+              </Text>
+            </VStack>
+            <Flex gap="12" flexWrap="wrap">
+              <Button as={Link} to="/events" variant="primary">
+                Find a gathering
+              </Button>
+              <Button as={Link} to="/donate" variant="hollow">
+                Give
+              </Button>
+            </Flex>
+            <Text as="p" textStyle="mono.md">
+              <Link to="/first-time" className={arrowLink}>
+                First time here? →
+              </Link>
+            </Text>
+          </VStack>
+          {/* The 12px shadow hangs outside the box, so the column leaves room for it. */}
+          <Box flex="[1.15]" minWidth="0" pe="12" pb="12">
+            {featuredEvent ? (
+              <FeaturedEventCard event={featuredEvent} />
+            ) : (
+              <img
+                src="/assets/programs-together.jpg"
+                alt="Artists working together around a long table covered in paint and paper."
+                className={heroPhoto}
+              />
+            )}
           </Box>
-        </Text>
+        </Flex>
       </SiteWrapper>
 
-      {/* Nothing here is hardcoded — an empty calendar renders as an honest
-          empty state rather than a stale list. */}
-      {upcoming.length > 0 && (
-        <SiteWrapper gap="16" py="48">
-          <VStack maxWidth="4xl" alignItems="start" gap="16" width="full">
-            <Heading textStyle="mono.lg" textTransform="uppercase">
-              Coming up
-            </Heading>
-            <VStack alignItems="start" gap="8" width="full">
-              {upcoming.map((e) => (
-                <Event key={e._id} event={e} layout="mini" />
+      <SiteWrapper pb={{ base: "48", lg: "64" }} alignItems="stretch">
+        <VStack alignItems="flex-start" gap="24" width="full">
+          <Heading as="h2" textStyle="mono.lg" textTransform="uppercase" color="text.subtle">
+            Coming up
+          </Heading>
+          {upcoming.length > 0 ? (
+            <Grid
+              gridTemplateColumns={{ base: "1fr", md: "repeat(2, minmax(0, 1fr))", lg: "repeat(3, minmax(0, 1fr))" }}
+              columnGap="32"
+              rowGap="24"
+              width="full"
+            >
+              {upcoming.map((e, i) => (
+                <Box key={e._id} display={i < PHONE_DATES ? "block" : { base: "none", md: "block" }}>
+                  <Event event={e} layout="mini" />
+                </Box>
               ))}
-            </VStack>
-            <Link to="/events" className={link()}>
-              The whole calendar
+            </Grid>
+          ) : (
+            <Text as="p" textStyle="body.lg" color="text.subtlest">
+              No dates on the calendar right now.
+            </Text>
+          )}
+          <Text as="p" textStyle="mono.md">
+            <Link to="/events" className={arrowLink}>
+              The whole calendar →
             </Link>
-          </VStack>
-        </SiteWrapper>
-      )}
+          </Text>
+        </VStack>
+      </SiteWrapper>
 
       <Box
         bg="surface.sunken"
@@ -62,174 +257,105 @@ export default function Home({ featured = [], upcoming = [] }: HomeProps) {
         borderStyle="solid"
         borderColor="yellow.60"
       >
-        <SiteWrapper gap="56" py="96">
-          <VStack maxWidth="lg" alignItems="start" gap="16">
-            <Heading
-              textStyle="body.md"
-              fontFamily="sans"
-              textTransform="uppercase"
-              fontWeight="bold"
-              letterSpacing="1"
-            >
-              Our vision
+        <SiteWrapper py={{ base: "48", md: "80" }}>
+          <VStack maxWidth="lg" alignItems="flex-start" gap="16">
+            <Heading as="h2" className={eyebrow}>
+              Why a mockingbird?
             </Heading>
-            <Text textStyle="heading.sm">
-              The vision of Mockingbird Arts is to guide artists into community,
-              to engage the city, and enrich the culture.
+            <Text as="p" textStyle="heading.sm">
+              A mockingbird learns by listening to the world around it. Then it practices each
+              phrase and makes a song of its own. That&rsquo;s what we help artists do.
             </Text>
-          </VStack>
-          <VStack maxWidth="lg" alignItems="start" gap="16">
-            <Heading
-              textStyle="body.md"
-              fontFamily="sans"
-              textTransform="uppercase"
-              fontWeight="bold"
-              letterSpacing="1"
-            >
-              Our mission
-            </Heading>
-            <VStack gap="16">
-              <Text textStyle="heading.sm">
-                To cultivate both the character and craft of the artists of
-                Austin, so they may become who they were meant to be.
-              </Text>
-              <Text textStyle="heading.sm">
-                To create opportunities for purposeful engagement with the arts
-                in Austin, in order to deepen our experience of truth, goodness,
-                and beauty.
-              </Text>
-              <Text textStyle="heading.sm">
-                To contribute to the flourishing of our city and its culture,
-                for the common good.
-              </Text>
-            </VStack>
+            <Text as="p" textStyle="mono.md">
+              <Link to="/about#our-story" className={arrowLink}>
+                Read our story →
+              </Link>
+            </Text>
+            <Text as="p" textStyle="mono.md" textTransform="uppercase" color="text.subtlest" pt="16">
+              <Box as="span" whiteSpace="nowrap">
+                Artists in community
+              </Box>{" "}
+              •{" "}
+              <Box as="span" whiteSpace="nowrap">
+                Engaging the city
+              </Box>{" "}
+              •{" "}
+              <Box as="span" whiteSpace="nowrap">
+                Enriching the culture
+              </Box>
+            </Text>
           </VStack>
         </SiteWrapper>
       </Box>
-      <SiteWrapper gap="16" py="96">
-        <VStack maxWidth="4xl" alignItems="start" gap="16">
-          <Heading
-            textStyle="body.md"
-            fontFamily="sans"
-            textTransform="uppercase"
-            fontWeight="bold"
-            letterSpacing="1"
-          >
-            Our approach
-          </Heading>
-          <Flex
-            gap="32"
-            flexWrap={{ base: "wrap", md: "nowrap" }}
-            // bg={{ base: 'transparent', md: 'magenta.20' }}
-          >
-            <VStack gap="32">
-              <VStack alignItems="start">
-                <Heading level="h3">People</Heading>
-                <Text textStyle="body.lg">
-                  Austin-area artists of all disciplines are welcome to be part
-                  of our community. Our gatherings provide safe space for
-                  growth, collaboration, and respectful cultural dialogue.
-                </Text>
-              </VStack>
-              <VStack alignItems="start">
-                <Heading level="h3">Place</Heading>
-                <Text textStyle="body.lg">
-                  Events are held in various spaces around the city, in
-                  partnership with other organizations and businesses.
-                  Eventually, we also hope to have our own space that will serve
-                  as the hub for our community.
-                </Text>
-              </VStack>
-            </VStack>
-            <VStack gap="32">
-              <VStack alignItems="start">
-                <Heading level="h3">Partnerships</Heading>
-                <Text textStyle="body.lg">
-                  We seek to partner with organizations, businesses, and
-                  individuals to host events and support the Mockingbird Arts
-                  community in Austin. We think of partnerships falling into two
-                  categories:
-                </Text>
-                <Box as="ul" ms="16">
-                  <Text as="li" textStyle="body.lg">
-                    Collaborative Partners &ndash; like-minded organizations
-                    that want to produce events together.
-                  </Text>
-                  <Text as="li" textStyle="body.lg">
-                    Supporting Partners &ndash; organizations and individuals
-                    that support our work through funding or providing space for
-                    events.
-                  </Text>
-                </Box>
-              </VStack>
-              <VStack alignItems="start">
-                <Heading level="h3">Funding</Heading>
-                <Text textStyle="body.lg">
-                  Mockingbird Arts will be a 501c-3 non-profit, and will be
-                  supported through donations from both individuals and
-                  organizations.
-                </Text>
-              </VStack>
-            </VStack>
-          </Flex>
-        </VStack>
-      </SiteWrapper>
-      {featured.length > 0 && (
-        <SiteWrapper gap="16" py="64">
-          <VStack maxWidth="4xl" alignItems="start" gap="16" width="full">
-            <Heading textStyle="mono.lg" textTransform="uppercase">
-              Programs
-            </Heading>
-            <VStack alignItems="start" gap="12" width="full">
-              {featured.map((p) => (
-                <Flex key={p._id} direction="column" gap="2">
-                  <Heading level="h3">
-                    <Link to={`/programs/${p.slug}`} className={link({ underline: false })}>
-                      {p.name}
-                    </Link>
-                  </Heading>
-                  <Text textStyle="body.lg">{p.shortDescription}</Text>
-                </Flex>
+
+      {programs.length > 0 && (
+        <SiteWrapper py={{ base: "48", md: "80" }} gap={{ base: "56", md: "80" }}>
+          {rows.length > 0 && rows.some((p) => p.heroImage) && (
+            <VStack maxWidth="4xl" width="full" alignItems="stretch" gap={{ base: "56", md: "64" }}>
+              {rows.map((p, i) => (
+                <ProgramRow key={p._id} program={p} photoFirst={i % 2 === 0} />
               ))}
             </VStack>
-            <Divider direction="horizontal" />
-            <Link to="/programs" className={link()}>
-              Everything we run
-            </Link>
-          </VStack>
+          )}
+          {/* With no photos, alternating sides would leave half of each row
+              empty. The two programs sit side by side instead. */}
+          {rows.length > 0 && !rows.some((p) => p.heroImage) && (
+            <Grid
+              maxWidth="[960px]"
+              width="full"
+              gridTemplateColumns={{ base: "1fr", md: "repeat(2, minmax(0, 1fr))" }}
+              columnGap="64"
+              rowGap="56"
+            >
+              {rows.map((p) => (
+                <ProgramRow key={p._id} program={p} photoFirst />
+              ))}
+            </Grid>
+          )}
+          {rest.length > 0 && (
+            <VStack maxWidth="[960px]" width="full" alignItems="stretch" gap="24">
+              <Heading as="h2" textStyle="mono.lg" textTransform="uppercase" color="text.subtle">
+                {rows.length > 0 ? "More programs" : "Programs"}
+              </Heading>
+              <Grid
+                gridTemplateColumns={{ base: "1fr", md: "repeat(2, minmax(0, 1fr))" }}
+                columnGap="64"
+                rowGap={{ base: "24", md: "32" }}
+              >
+                {rest.map((p) => (
+                  <VStack key={p._id} alignItems="flex-start" gap="4">
+                    <Heading as="h3" level="h4">
+                      <Link to={`/programs/${p.slug}`} className={nameLink}>
+                        {p.name}
+                      </Link>
+                    </Heading>
+                    <Text as="p" textStyle="body.lg" color="text.subtlest">
+                      {p.shortDescription}
+                    </Text>
+                  </VStack>
+                ))}
+              </Grid>
+              <Divider direction="horizontal" />
+              <Text as="p" textStyle="mono.md">
+                <Link to="/programs" className={arrowLink}>
+                  Everything we run →
+                </Link>
+              </Text>
+            </VStack>
+          )}
         </SiteWrapper>
       )}
 
-      <SiteWrapper gap="16" py="96">
-        <VStack
-          maxW="4xl"
-          gap="12"
-          px={{ base: "32", md: "48" }}
-          py={{ base: "16", md: "24" }}
-          bg="bg.accent.orange.subtlest/40"
-          alignItems={{ base: "start", md: "center" }}
-        >
-          <Text color="text.accent.orange/70" italic>
-            Instructions for living a life:
-          </Text>
-          <Flex
-            gap={{ base: "8", md: "20" }}
-            direction={{ base: "column", md: "row" }}
-          >
-            <Text textStyle="body.lg" fontFamily="sans" color="text">
-              Pay attention.
-            </Text>
-            <Text textStyle="body.lg" fontFamily="sans" color="text">
-              Be astonished.
-            </Text>
-            <Text textStyle="body.lg" fontFamily="sans" color="text">
-              Tell about it.
-            </Text>
-          </Flex>
-          <Text color="text.accent.orange/70" italic>
-            &ndash; Mary Oliver
-          </Text>
-        </VStack>
+      <SiteWrapper pb="64">
+        <MaryOliver />
+      </SiteWrapper>
+
+      <SiteWrapper pb={{ base: "64", md: "96" }}>
+        <YellowCard
+          heading="Help us make room for artists"
+          body="Every gift helps keep our programs free and open to all."
+          action={{ label: "Give", to: "/donate" }}
+        />
       </SiteWrapper>
     </>
   );
