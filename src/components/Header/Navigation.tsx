@@ -57,7 +57,11 @@ const navStyle = css({
   zIndex: '1000',
   transition: ['background', 'colors', 'size'],
   overflow: 'hidden',
+  // A closed menu is zero by zero, but its links would still take Tab
+  // stops. Hidden takes them out until the menu opens.
+  visibility: 'hidden',
   '&.mobile-menu-open': {
+    visibility: 'visible',
     width: 'full',
     height: 'full',
     bg: 'surface.raised',
@@ -91,6 +95,7 @@ const navStyle = css({
     flexDirection: 'row',
     gap: '32',
     overflow: 'visible',
+    visibility: 'visible',
   },
 });
 
@@ -139,6 +144,7 @@ export function Navigation({
   return (
     <Box
       as='nav'
+      id='site-menu'
       className={cx(navStyle, mobileMenuOpen && 'mobile-menu-open')}
     >
       <Box className={navHeader}>

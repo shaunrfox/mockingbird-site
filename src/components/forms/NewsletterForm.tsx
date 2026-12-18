@@ -160,7 +160,9 @@ export function NewsletterForm() {
           </Text>
         )}
 
-        <Box>
+        {/* The invisible check needs no input, but its frame adds Tab stops
+            with no visible focus. inert keeps the keyboard out of it. */}
+        <div inert>
           <Turnstile
             ref={turnstileRef}
             siteKey={TURNSTILE_SITE_KEY}
@@ -170,7 +172,7 @@ export function NewsletterForm() {
             }
             options={{ size: "invisible" }}
           />
-        </Box>
+        </div>
 
         {status === "error" && errorMessage && (
           <Text size="14" color="text.danger">
