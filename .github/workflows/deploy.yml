@@ -4,6 +4,16 @@ on:
   push:
     branches: ['main']
   workflow_dispatch:
+  # Pages are built from Sanity at build time, so content only changes when
+  # the site rebuilds. A daily build moves finished events from Upcoming to
+  # Past and picks up anything published since the last deploy.
+  # 06:15 UTC is just after midnight in Austin (CST/CDT).
+  schedule:
+    - cron: '15 6 * * *'
+  # A Sanity publish webhook can call GitHub's dispatches API with this event
+  # type to rebuild right away. It needs a GitHub token in the webhook headers.
+  repository_dispatch:
+    types: ['sanity-publish']
 
 # Only one deploy at a time, and never cancel one that is already shipping.
 concurrency:
