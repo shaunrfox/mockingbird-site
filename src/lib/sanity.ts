@@ -21,9 +21,21 @@ export const sanity = createClient({
   useCdn: false,
 });
 
+/**
+ * An event is upcoming until its last day is over. `endDate` is set only on
+ * events that run more than one day, so every other event ends on `date`.
+ * Every query that splits upcoming from past uses these two.
+ */
+const NOT_ENDED = `coalesce(endDate, date) >= $today`;
+const ENDED = `coalesce(endDate, date) < $today`;
+
 export type ProgramEvent = {
   _id: string;
   date: string;
+  /** The last day of an event that runs more than one day. */
+  endDate?: string;
+  /** Set when this date has its own title. The program name is implied. */
+  title?: string;
   startTime?: string;
   endTime?: string;
   slug: string;
@@ -50,6 +62,8 @@ export type Program = {
 const EVENT_FIELDS = `
   _id,
   date,
+  endDate,
+  "title": titleOverride,
   startTime,
   endTime,
   "slug": slug.current,
@@ -86,8 +100,8 @@ export async function getPrograms(today: string): Promise<ProgramCard[]> {
         _id, name, ledBy, kind, status, shortDescription, rhythm,
         "slug": slug.current,
         "heroImage": heroImage{"url": asset->url, hotspot},
-        "upcomingCount": count(*[_type == "event" && program._ref == ^._id && date >= $today]),
-        "next": *[_type == "event" && program._ref == ^._id && date >= $today]
+        "upcomingCount": count(*[_type == "event" && program._ref == ^._id && ${NOT_ENDED}]),
+        "next": *[_type == "event" && program._ref == ^._id && ${NOT_ENDED}]
           | order(date asc) [0...4] { ${LIST_FIELDS} }
       }`,
     { today }
@@ -113,9 +127,9 @@ export async function getProgram(slug: string, today: string): Promise<Program |
       description,
       "heroImage": heroImage{"url": asset->url, hotspot},
       "registrationEnabled": coalesce(registration.enabled, false),
-      "upcoming": *[_type == "event" && program._ref == ^._id && date >= $today]
+      "upcoming": *[_type == "event" && program._ref == ^._id && ${NOT_ENDED}]
         | order(date asc) { ${LIST_FIELDS} },
-      "past": *[_type == "event" && program._ref == ^._id && date < $today]
+      "past": *[_type == "event" && program._ref == ^._id && ${ENDED}]
         | order(date desc) [0...12] { ${EVENT_FIELDS} }
     }`,
     { slug, today }
@@ -125,6 +139,8 @@ export async function getProgram(slug: string, today: string): Promise<Program |
 export type ListEvent = {
   _id: string;
   date: string;
+  /** The last day of an event that runs more than one day. */
+  endDate?: string;
   startTime?: string;
   endTime?: string;
   slug: string;
@@ -134,22 +150,29 @@ export type ListEvent = {
   venueName?: string;
   /** Absent for private homes on purpose: the card then says to contact us. */
   venueAddress?: string;
-  /** The program's one-line description, for cards. */
+  /** For cards: the event's own description as plain text, else the program's one line. */
   description?: string;
 };
 
+// An event's own title wins over its program's name. programName and
+// programSlug stay, so a titled date can still say what it is part of.
+// An event's own description is rich text. A card shows it as plain text.
 const LIST_FIELDS = `
   _id,
   date,
+  endDate,
   startTime,
   endTime,
   "slug": slug.current,
-  "title": coalesce(program->name, titleOverride),
+  "title": coalesce(titleOverride, program->name),
   "programName": program->name,
   "programSlug": program->slug.current,
   "venueName": venue->name,
   "venueAddress": venue->address,
-  "description": program->shortDescription
+  "description": select(
+    length(pt::text(description)) > 0 => pt::text(description),
+    program->shortDescription
+  )
 `;
 
 /**
@@ -163,8 +186,8 @@ export async function getEventsList(today: string): Promise<{
 }> {
   return sanity.fetch(
     `{
-      "upcoming": *[_type == "event" && date >= $today] | order(date asc) { ${LIST_FIELDS} },
-      "past": *[_type == "event" && date < $today] | order(date desc) [0...200] { ${LIST_FIELDS} }
+      "upcoming": *[_type == "event" && ${NOT_ENDED}] | order(date asc) { ${LIST_FIELDS} },
+      "past": *[_type == "event" && ${ENDED}] | order(date desc) [0...200] { ${LIST_FIELDS} }
     }`,
     { today }
   );
@@ -204,10 +227,17 @@ export type RegistrationField = {
 export type EventDetail = {
   _id: string;
   date: string;
+  /** The last day of an event that runs more than one day. */
+  endDate?: string;
   startTime?: string;
   endTime?: string;
   slug: string;
+  /** The event's own title. On a program date it replaces the program name. */
   titleOverride?: string;
+  /** Rich text. When set, the page shows it in place of the program's description. */
+  description?: unknown[];
+  /** The same description as plain text, for the meta description. */
+  descriptionText?: string;
   noteOverride?: unknown[];
   capacity?: number;
   registrationCloses?: string;
@@ -254,7 +284,8 @@ export async function getEventPaths(): Promise<string[]> {
 }
 
 const DETAIL_FIELDS = `
-  _id, date, startTime, endTime, titleOverride, noteOverride,
+  _id, date, endDate, startTime, endTime, titleOverride, description, noteOverride,
+  "descriptionText": pt::text(description),
   capacity, registrationCloses, registrationEnabled, signupUrl,
   "slug": slug.current,
   "venue": venue->{name, address, mapUrl, accessNotes},
@@ -267,7 +298,7 @@ const DETAIL_FIELDS = `
   },
   "otherDates": select(
     defined(program) => *[_type == "event" && program._ref == ^.program._ref
-        && _id != ^._id && date >= $today] | order(date asc) [0...3] { ${LIST_FIELDS} },
+        && _id != ^._id && ${NOT_ENDED}] | order(date asc) [0...3] { ${LIST_FIELDS} },
     []
   )
 `;
@@ -521,13 +552,16 @@ export type HomeContent = {
 export async function getHomeContent(today: string, limit = 6): Promise<HomeContent> {
   const content: HomeContent = await sanity.fetch(
     `{
-      "featuredEvent": *[_type == "event" && featureOnHome == true && date >= $today]
+      "featuredEvent": *[_type == "event" && featureOnHome == true && ${NOT_ENDED}]
         | order(date asc) [0] {
           ${LIST_FIELDS},
-          "description": coalesce(program->shortDescription, pt::text(noteOverride)),
+          "description": select(
+            length(pt::text(description)) > 0 => pt::text(description),
+            coalesce(program->shortDescription, pt::text(noteOverride))
+          ),
           "image": coalesce(image, program->heroImage){"url": asset->url, hotspot}
         },
-      "upcoming": *[_type == "event" && date >= $today]
+      "upcoming": *[_type == "event" && ${NOT_ENDED}]
         | order(date asc) [0...$fetch] { ${LIST_FIELDS} },
       "programs": *[_type == "program" && defined(slug.current) && status != "retired"]
         | order(name asc) {

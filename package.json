@@ -9,6 +9,7 @@
     "build": "panda codegen && npm run typecheck && tsx scripts/build-ics.ts && react-router build && cp build/client/__spa-fallback.html build/client/404.html && node scripts/build-info.ts write",
     "panda": "panda codegen",
     "lint": "eslint .",
+    "test": "node --test scripts/*.test.ts",
     "preview": "npx --yes serve build/client",
     "deploy": "npm run build && wrangler deploy"
   },

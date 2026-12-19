@@ -6,8 +6,9 @@ import { Flex, VStack } from '@styled-system/jsx';
 import { SiteWrapper } from './SiteWrapper';
 import { RegistrationForm } from './forms';
 import { Event } from './Event/Event';
+import { RichText } from './RichText';
 import { signupsOpen, type EventDetail } from '../lib/sanity';
-import { clock, eventTitle, longDate } from '../lib/event-format';
+import { eventTitle, eventWhen, lastDay, longDate } from '../lib/event-format';
 
 /**
  * The event page itself. Two routes render it — an occurrence at
@@ -31,9 +32,9 @@ const arrowLink = cx(link({ underline: false }), css({ color: 'text' }));
 
 export function EventDetailPage({ event }: { event: EventDetail }) {
   const title = eventTitle(event);
-  const start = clock(event.startTime);
-  const end = clock(event.endTime);
-  const isPast = event.date < new Date().toISOString().slice(0, 10);
+  // A multi-day event stays open for signups until its last day is over.
+  const isPast = lastDay(event) < new Date().toISOString().slice(0, 10);
+  const hasDescription = Array.isArray(event.description) && event.description.length > 0;
   const open = signupsOpen(event) && !isPast;
   const fields = event.program?.registration?.fields ?? [];
   const others = event.otherDates ?? [];
@@ -63,8 +64,7 @@ export function EventDetailPage({ event }: { event: EventDetail }) {
             ) : null}
             <Heading as="h1">{title}</Heading>
             <Text as="p" textStyle="body.lg" color="text">
-              {longDate(event.date)}
-              {start ? ` · ${start}${end ? `–${end}` : ''}` : ''}
+              {eventWhen(event, { single: longDate })}
             </Text>
           </Box>
 
@@ -91,7 +91,10 @@ export function EventDetailPage({ event }: { event: EventDetail }) {
             </Box>
           ) : null}
 
-          {event.program?.shortDescription ? (
+          {/* The event's own description replaces the program's one line. */}
+          {hasDescription ? (
+            <RichText value={event.description} tone="quiet" />
+          ) : event.program?.shortDescription ? (
             <Text as="p" textStyle="body.lg" color="text.subtlest">
               {event.program.shortDescription}
             </Text>

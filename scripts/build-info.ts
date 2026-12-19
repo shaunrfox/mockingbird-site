@@ -79,15 +79,18 @@ export async function fingerprint(): Promise<string> {
 }
 
 /**
- * The next day a page changes on its own. An event dated D is upcoming
- * through D and past from D + 1. A past event leaves the calendar feed once
- * it is more than a year old.
+ * The next day a page changes on its own. An event whose last day is D is
+ * upcoming through D and past from D + 1. The last day is endDate for an
+ * event over several days, and date for the rest. A past event leaves the
+ * calendar feed once its first day is more than a year old.
  */
 export async function nextChange(today: string): Promise<string | null> {
   const { soonest, oldestInFeed } = await query<{ soonest: string | null; oldestInFeed: string | null }>(
     `{
-      "soonest": *[_type == "event" && date >= $today] | order(date asc)[0].date,
-      "oldestInFeed": *[_type == "event" && date >= $cutoff && date < $today] | order(date asc)[0].date
+      "soonest": *[_type == "event" && coalesce(endDate, date) >= $today]
+        | order(coalesce(endDate, date) asc)[0]{ "last": coalesce(endDate, date) }.last,
+      "oldestInFeed": *[_type == "event" && date >= $cutoff && coalesce(endDate, date) < $today]
+        | order(date asc)[0].date
     }`,
     { today, cutoff: addDays(today, -FEED_DAYS) }
   );
