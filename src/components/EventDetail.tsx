@@ -1,9 +1,11 @@
 import { Link } from 'react-router';
 import { Box, Divider, Heading, Text } from '@okshaun/components';
 import { link } from '@styled-system/recipes';
+import { css, cx } from '@styled-system/css';
 import { Flex, VStack } from '@styled-system/jsx';
 import { SiteWrapper } from './SiteWrapper';
 import { RegistrationForm } from './forms';
+import { Event } from './Event/Event';
 import { signupsOpen, type EventDetail } from '../lib/sanity';
 import { clock, eventTitle, longDate } from '../lib/event-format';
 
@@ -13,6 +15,20 @@ import { clock, eventTitle, longDate } from '../lib/event-format';
  * the address differs but nothing about the page does.
  */
 
+// The event beside the program's other dates from lg up. On a phone the
+// other dates follow the signup.
+const layout = css({
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 1fr)',
+  rowGap: '56',
+  columnGap: '64',
+  alignItems: 'start',
+  lg: { gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 2fr)' },
+});
+
+// Arrow links in the mono face and the text color, as on the event cards.
+const arrowLink = cx(link({ underline: false }), css({ color: 'text' }));
+
 export function EventDetailPage({ event }: { event: EventDetail }) {
   const title = eventTitle(event);
   const start = clock(event.startTime);
@@ -20,84 +36,130 @@ export function EventDetailPage({ event }: { event: EventDetail }) {
   const isPast = event.date < new Date().toISOString().slice(0, 10);
   const open = signupsOpen(event) && !isPast;
   const fields = event.program?.registration?.fields ?? [];
+  const others = event.otherDates ?? [];
 
   return (
     <SiteWrapper>
-      <VStack alignItems="flex-start" gap="24" py="48">
-        <Box>
-          {event.program ? (
-            <Text>
-              Part of{' '}
-              <Link to={`/programs/${event.program.slug}`} className={link({ underline: false })}>
-                {event.program.name}
-              </Link>
-            </Text>
-          ) : null}
-          {/* Found by reverse lookup: the exhibition references its events,
-              so an event can say what it belongs to without storing it. */}
-          {event.exhibition ? (
-            <Text>
-              Part of{' '}
-              <Link
-                to={`/exhibitions/${event.exhibition.slug}`}
-                className={link({ underline: false })}
-              >
-                {event.exhibition.title}
-              </Link>
-            </Text>
-          ) : null}
-          <Heading as="h1">{title}</Heading>
-          <Text>
-            {longDate(event.date)}
-            {start ? ` · ${start}${end ? `–${end}` : ''}` : ''}
-          </Text>
-        </Box>
-
-        {event.venue ? (
+      <Box className={layout} py="48" width="full">
+        <VStack alignItems="stretch" gap="32">
           <Box>
-            <Text textStyle="heading.sm">{event.venue.name}</Text>
-            {event.venue.address ? <Text>{event.venue.address}</Text> : null}
-            {event.venue.accessNotes ? (
-              <Text>{event.venue.accessNotes}</Text>
-            ) : !event.venue.address ? (
-              <Text>Address is sent to people who sign up.</Text>
-            ) : null}
-          </Box>
-        ) : null}
-
-        {event.artists?.length ? (
-          <Box>
-            <Text textStyle="heading.sm">Artists</Text>
-            {event.artists.map((a) => (
-              <Text key={a._id}>
-                <Link to={`/artists/${a.slug}`} className={link({ underline: false })}>
-                  {a.name}
+            {event.program ? (
+              <Text as="p" textStyle="body.md" color="text.subtlest">
+                Part of{' '}
+                <Link to={`/programs/${event.program.slug}`} className={link()}>
+                  {event.program.name}
                 </Link>
               </Text>
-            ))}
+            ) : null}
+            {/* Found by reverse lookup: the exhibition references its events,
+                so an event can say what it belongs to without storing it. */}
+            {event.exhibition ? (
+              <Text as="p" textStyle="body.md" color="text.subtlest">
+                Part of{' '}
+                <Link to={`/exhibitions/${event.exhibition.slug}`} className={link()}>
+                  {event.exhibition.title}
+                </Link>
+              </Text>
+            ) : null}
+            <Heading as="h1">{title}</Heading>
+            <Text as="p" textStyle="body.lg" color="text">
+              {longDate(event.date)}
+              {start ? ` · ${start}${end ? `–${end}` : ''}` : ''}
+            </Text>
           </Box>
+
+          {event.venue ? (
+            <Box>
+              <Heading as="h2" level="h3">
+                {event.venue.name}
+              </Heading>
+              {/* The address is stored one line per line, so keep its breaks. */}
+              {event.venue.address ? (
+                <Text as="p" textStyle="body.lg" color="text.subtlest" whiteSpace="pre-line">
+                  {event.venue.address}
+                </Text>
+              ) : null}
+              {event.venue.accessNotes ? (
+                <Text as="p" textStyle="body.md" color="text.subtlest" pt="8">
+                  {event.venue.accessNotes}
+                </Text>
+              ) : !event.venue.address ? (
+                <Text as="p" textStyle="body.lg" color="text.subtlest">
+                  Address is sent to people who sign up.
+                </Text>
+              ) : null}
+            </Box>
+          ) : null}
+
+          {event.program?.shortDescription ? (
+            <Text as="p" textStyle="body.lg" color="text.subtlest">
+              {event.program.shortDescription}
+            </Text>
+          ) : null}
+
+          {event.artists?.length ? (
+            <Box>
+              <Heading as="h2" level="h3">
+                Artists
+              </Heading>
+              {event.artists.map((a) => (
+                <Text as="p" key={a._id} textStyle="body.lg">
+                  <Link to={`/artists/${a.slug}`} className={link()}>
+                    {a.name}
+                  </Link>
+                </Text>
+              ))}
+            </Box>
+          ) : null}
+
+          <Divider direction="horizontal" />
+
+          {isPast ? (
+            <Text as="p" textStyle="body.lg" color="text">
+              This one has already happened.
+            </Text>
+          ) : open && fields.length > 0 ? (
+            <Box>
+              <Heading as="h2" level="h3">
+                Sign up
+              </Heading>
+              {event.capacity ? <Text as="p">Space is limited to {event.capacity}.</Text> : null}
+              <RegistrationForm eventId={event._id} fields={fields} />
+            </Box>
+          ) : event.signupUrl ? (
+            <Flex>
+              <a href={event.signupUrl} className={link()}>
+                Sign up for this one
+              </a>
+            </Flex>
+          ) : (
+            <Text as="p" textStyle="body.lg" color="text">
+              No signup needed — just come along.
+            </Text>
+          )}
+        </VStack>
+
+        {/* A one-off has no program, so no other dates to offer. */}
+        {event.program ? (
+          <VStack as="aside" alignItems="stretch" gap="16" aria-labelledby="more-dates">
+            <Heading as="h2" level="h3" id="more-dates">
+              More {event.program.name}
+            </Heading>
+            {others.length > 0 ? (
+              others.map((e) => <Event key={e._id} event={e} layout="mini" />)
+            ) : (
+              <Text as="p" textStyle="body.md" color="text.subtlest">
+                No other dates on the calendar yet.
+              </Text>
+            )}
+            <Text as="p" textStyle="mono.md">
+              <Link to={`/events/program/${event.program.slug}`} className={arrowLink}>
+                All events →
+              </Link>
+            </Text>
+          </VStack>
         ) : null}
-
-        <Divider direction="horizontal" />
-
-        {isPast ? (
-          <Text>This one has already happened.</Text>
-        ) : open && fields.length > 0 ? (
-          <Box>
-            <Heading as="h2">Sign up</Heading>
-            {event.capacity ? <Text>Space is limited to {event.capacity}.</Text> : null}
-            <RegistrationForm eventId={event._id} fields={fields} />
-          </Box>
-        ) : event.signupUrl ? (
-          <Flex>
-            <a href={event.signupUrl} className={link()}>
-              Sign up for this one
-            </a>
-          </Flex>
-        ) : (
-          <Text>No signup needed — just come along.</Text>
-        )}
-      </VStack>
+      </Box>
     </SiteWrapper>
   );
 }

@@ -11,6 +11,8 @@ export default [
     route('about', 'routes/about.tsx'),
     route('programs/:slug', 'routes/program.tsx'),
     route('events', 'routes/events.tsx'),
+    // Two segments after /events, so it never collides with a one-off at /events/:slug.
+    route('events/program/:slug', 'routes/events-program.tsx'),
     route('programs/:programSlug/:dateSlug', 'routes/event.tsx'),
     // One-offs have no program to sit under.
     route('events/:slug', 'routes/standalone-event.tsx'),
@@ -22,6 +24,9 @@ export default [
     route('programs', 'routes/programs.tsx'),
     route('donate', 'routes/donate.tsx'),
     route('contact', 'routes/contact.tsx'),
+    route('first-time', 'routes/first-time.tsx'),
+    route('partner', 'routes/partner.tsx'),
+    route('for-churches', 'routes/for-churches.tsx'),
     // Any address no route above matches.
     route('*', 'routes/not-found.tsx'),
   ]),

@@ -4,7 +4,7 @@ import { link } from '@styled-system/recipes';
 import { css, cx } from '@styled-system/css';
 import { Flex } from '@styled-system/jsx';
 import { eventHref, type ListEvent } from '../../lib/sanity';
-import { shortDate, timeRange } from '../../lib/event-format';
+import { badgeDate, longDate, shortDate, timeRange } from '../../lib/event-format';
 import { DateBadge } from './DateBadge';
 
 // Figma shows card links in the text color, not the blue link color.
@@ -15,13 +15,39 @@ const cardLink = cx(link({ underline: false }), linkInText);
 // The link sets its own weight, so the Mini title asks for bold back.
 const titleLink = cx(link({ underline: false, bold: true }), linkInText);
 
+// The date badge: month and day on one line, 64 by 30px. Its text stays
+// neutral.100 (#292a2e) in both themes, because the yellow does not change.
+const badge = css({
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  flexShrink: '0',
+  width: '64',
+  height: '[30px]',
+  bg: 'brand.yellow',
+  color: 'neutral.100',
+  textStyle: 'mono.sm',
+  fontWeight: 'bold',
+  lineHeight: 'tight',
+  whiteSpace: 'nowrap',
+  textDecoration: 'none',
+  _hover: { textDecoration: 'underline' },
+  _focusVisible: {
+    outlineStyle: 'solid',
+    outlineWidth: '2',
+    outlineColor: 'border.focused',
+    outlineOffset: '2',
+  },
+});
+
 type EventProps = {
   event: ListEvent;
   /**
    * full: Figma "Layout=Desktop" at md and up, "Layout=Mobile" below.
    * mini: Figma "Layout=Mini", badge + title + time, for home-page strips.
+   * badge: month and day only, as a link. For rows of dates on /programs.
    */
-  layout?: 'full' | 'mini';
+  layout?: 'full' | 'mini' | 'badge';
   /** Hide the description, e.g. in a long archive. Figma "Show description". */
   showDescription?: boolean;
 };
@@ -35,13 +61,27 @@ export function Event({ event: e, layout = 'full', showDescription = true }: Eve
   const when = time ? `${shortDate(e.date)} · ${time}` : shortDate(e.date);
   const href = eventHref(e);
 
+  // A badge shows "JAN 11", and a run of minis repeats the same title. The
+  // spoken name carries what the eye gets from the layout around the link:
+  // the title, the full date, and the time.
+  const label = [e.title, longDate(e.date), time].filter(Boolean).join(', ');
+
+  if (layout === 'badge') {
+    const { month, day } = badgeDate(e.date);
+    return (
+      <Link to={href} className={badge} aria-label={label}>
+        {month} {day}
+      </Link>
+    );
+  }
+
   if (layout === 'mini') {
     return (
       <Flex gap="16" alignItems="center">
         <DateBadge date={e.date} />
         <Flex direction="column" gap="4" minWidth="0">
           <Text textStyle="heading.xs" color="text" lineHeight="tight">
-            <Link to={href} className={titleLink}>
+            <Link to={href} className={titleLink} aria-label={label}>
               {e.title}
             </Link>
           </Text>

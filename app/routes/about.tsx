@@ -1,4 +1,4 @@
-import Team from '../../src/pages/Team';
+import AboutPage from '../../src/pages/About';
 import { getPeople } from '../../src/lib/sanity';
 import type { Route } from './+types/about';
 
@@ -19,5 +19,5 @@ export function meta() {
 }
 
 export default function About({ loaderData }: Route.ComponentProps) {
-  return <Team people={loaderData.people} />;
+  return <AboutPage people={loaderData.people} />;
 }

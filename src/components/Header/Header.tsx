@@ -38,6 +38,8 @@ export function Header({ ...props }: HeaderProps) {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  // Navigation holds focus in the open phone menu, closes it on Escape, and
+  // puts focus back on this button.
   return (
     <Box as='header' className={cx(headerStyle, className)} {...otherProps}>
       <SiteWrapper
@@ -54,6 +56,8 @@ export function Header({ ...props }: HeaderProps) {
         </Link>
         <IconButton
           iconName='menu'
+          id='menu-toggle'
+          aria-controls='site-menu'
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           altText='Toggle menu'
           aria-label='Toggle menu'

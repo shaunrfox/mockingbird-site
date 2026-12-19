@@ -1,17 +1,9 @@
 import { Link } from 'react-router';
-import { Box, Heading, Text } from '@okshaun/components';
-import { VStack } from '@styled-system/jsx';
-import { link } from '@styled-system/recipes';
+import { Button, Heading, Text } from '@okshaun/components';
+import { Flex, VStack } from '@styled-system/jsx';
 import { SiteWrapper } from '../components/SiteWrapper';
-
-const PLACES = [
-  { to: '/', label: 'Home' },
-  { to: '/programs', label: 'Programs' },
-  { to: '/events', label: 'Events' },
-  { to: '/artists', label: 'Artists' },
-  { to: '/exhibitions', label: 'Exhibitions' },
-  { to: '/contact', label: 'Contact' },
-];
+import { PullQuote } from '../components/PullQuote';
+import { Logo } from '../components/Logo';
 
 type Props = {
   /** Set for an error that is not a missing page, such as a failed load. */
@@ -20,32 +12,47 @@ type Props = {
 
 /**
  * Shown for an address that matches no page, and for a page whose content
- * does not exist, such as an artist who was removed. Lives inside the site
- * header and footer, so the visitor can still find their way.
+ * does not exist, such as an artist who was removed. It uses the newsletter
+ * pages' card, inside the site header and footer. The footer carries the
+ * full list of places to go instead.
  */
 export function NotFound({ failed = false }: Props) {
   return (
     <SiteWrapper>
-      <VStack alignItems="flex-start" gap="24" py="64">
-        <Box>
-          <Heading as="h1">{failed ? 'Something went wrong' : 'Page not found'}</Heading>
-          <Text textStyle="body.lg">
+      <VStack alignItems="center" gap="40" py="64" width="full" maxWidth="lg" mx="auto">
+        <Flex
+          flexDir="column"
+          gap="16"
+          alignItems="center"
+          px="32"
+          pb="32"
+          pt="24"
+          width="full"
+          bg="bg.neutral.subtle.hovered"
+          rounded="16"
+        >
+          <Flex flexDir="column" alignItems="center">
+            {/* Decorative: the heading beside it carries the meaning. */}
+            <Logo variant='mkbd-sm-bird' width='40' color='bg.neutral.bold' altText='' />
+            <Heading as="h1" textAlign="center">
+              {failed ? 'Something went wrong' : 'Page not found'}
+            </Heading>
+          </Flex>
+          <Text textStyle="body.lg" textAlign="center" color="text.subtlest">
             {failed
               ? 'This page did not load. Please try again in a moment.'
-              : 'We could not find that page. It may have moved, or the address may have a typo.'}
+              : 'A mockingbird can sing up to about 200 different songs. This page isn’t one of them.'}
           </Text>
-        </Box>
-        <nav aria-label="Places to go instead">
-          <VStack as="ul" alignItems="flex-start" gap="8" listStyle="none" p="0" m="0">
-            {PLACES.map((p) => (
-              <li key={p.to}>
-                <Link to={p.to} className={link()}>
-                  {p.label}
-                </Link>
-              </li>
-            ))}
-          </VStack>
-        </nav>
+        </Flex>
+        <Flex gap="8" flexWrap="wrap" justifyContent="center">
+          <Button as={Link} to="/" variant="primary" size="lg" iconAfter="flag">
+            Back to the site
+          </Button>
+          <Button as={Link} to="/events" variant="ghost" size="lg">
+            See what’s coming up
+          </Button>
+        </Flex>
+        <PullQuote quote="Consider everything an experiment." cite="Corita Kent" />
       </VStack>
     </SiteWrapper>
   );

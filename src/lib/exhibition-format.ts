@@ -13,8 +13,21 @@ export function exhibitionDates(e: Pick<ExhibitionCard, 'startDate' | 'endDate'>
   return `${day(e.startDate)} – ${day(e.endDate)}`;
 }
 
-/** Whether the show is still up. An open-ended run counts as its start day. */
-export function isCurrent(e: Pick<ExhibitionCard, 'startDate' | 'endDate'>): boolean {
-  const today = new Date().toISOString().slice(0, 10);
-  return (e.endDate ?? e.startDate) >= today;
+const parts = (d: string) => {
+  const date = new Date(`${d}T12:00:00`);
+  return { month: date.toLocaleDateString('en-US', { month: 'short' }), day: date.getDate() };
+};
+
+/**
+ * "Nov 11–19", "Nov 30–Dec 3", or "Mar 1" for one day. The archive groups
+ * shows by year, so the year is left out.
+ */
+export function exhibitionShortDates(e: Pick<ExhibitionCard, 'startDate' | 'endDate'>): string {
+  const a = parts(e.startDate);
+  if (!e.endDate || e.endDate === e.startDate) return `${a.month} ${a.day}`;
+  const b = parts(e.endDate);
+  return a.month === b.month ? `${a.month} ${a.day}–${b.day}` : `${a.month} ${a.day}–${b.month} ${b.day}`;
 }
+
+/** The year a show opened, for the archive's year groups. */
+export const exhibitionYear = (e: Pick<ExhibitionCard, 'startDate'>) => e.startDate.slice(0, 4);

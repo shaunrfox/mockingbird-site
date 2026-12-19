@@ -40,8 +40,10 @@ export type Program = {
   ledBy?: string;
   shortDescription: string;
   description?: unknown[];
+  heroImage?: { url: string; hotspot?: { x: number; y: number } };
   registrationEnabled: boolean;
-  upcoming: ProgramEvent[];
+  /** Every date ahead. The page shows the first four, as Mini events. */
+  upcoming: ListEvent[];
   past: ProgramEvent[];
 };
 
@@ -67,6 +69,10 @@ export type ProgramCard = {
   heroImage?: { url: string; hotspot?: { x: number; y: number } };
   /** How many dates are still ahead, so the card can say so without a second query. */
   upcomingCount: number;
+  /** When it meets, such as "Mondays, 7:30pm". Optional: older documents have none. */
+  rhythm?: string;
+  /** The next four dates, soonest first, for the date badges on /programs. */
+  next: ListEvent[];
 };
 
 /**
@@ -77,10 +83,12 @@ export async function getPrograms(today: string): Promise<ProgramCard[]> {
   return sanity.fetch(
     `*[_type == "program" && defined(slug.current) && status != "retired"]
       | order(name asc) {
-        _id, name, ledBy, kind, status, shortDescription,
+        _id, name, ledBy, kind, status, shortDescription, rhythm,
         "slug": slug.current,
         "heroImage": heroImage{"url": asset->url, hotspot},
-        "upcomingCount": count(*[_type == "event" && program._ref == ^._id && date >= $today])
+        "upcomingCount": count(*[_type == "event" && program._ref == ^._id && date >= $today]),
+        "next": *[_type == "event" && program._ref == ^._id && date >= $today]
+          | order(date asc) [0...4] { ${LIST_FIELDS} }
       }`,
     { today }
   );
@@ -103,9 +111,10 @@ export async function getProgram(slug: string, today: string): Promise<Program |
       ledBy,
       shortDescription,
       description,
+      "heroImage": heroImage{"url": asset->url, hotspot},
       "registrationEnabled": coalesce(registration.enabled, false),
       "upcoming": *[_type == "event" && program._ref == ^._id && date >= $today]
-        | order(date asc) { ${EVENT_FIELDS} },
+        | order(date asc) { ${LIST_FIELDS} },
       "past": *[_type == "event" && program._ref == ^._id && date < $today]
         | order(date desc) [0...12] { ${EVENT_FIELDS} }
     }`,
@@ -161,6 +170,28 @@ export async function getEventsList(today: string): Promise<{
   );
 }
 
+/** A program as the events filter shows it: a chip, and an intro on its own page. */
+export type EventProgram = {
+  name: string;
+  slug: string;
+  ledBy?: string;
+  shortDescription?: string;
+};
+
+/**
+ * Every program with at least one date, past or ahead, A to Z. These are the
+ * events filter chips, and each one gets a page at /events/program/:slug.
+ * A program with no dates gets no chip, so the filter never offers an empty
+ * list.
+ */
+export async function getEventPrograms(): Promise<EventProgram[]> {
+  return sanity.fetch(
+    `*[_type == "program" && defined(slug.current)
+        && count(*[_type == "event" && program._ref == ^._id]) > 0]
+      | order(name asc) { name, "slug": slug.current, ledBy, shortDescription }`
+  );
+}
+
 export type RegistrationField = {
   _key: string;
   label: string;
@@ -196,6 +227,8 @@ export type EventDetail = {
   artists?: { _id: string; name: string; slug: string }[];
   /** Found by reverse lookup — an exhibition references its events, not the other way round. */
   exhibition?: { title: string; slug: string };
+  /** The program's next dates after this one, for "More …" beside the event. */
+  otherDates?: ListEvent[];
 };
 
 /**
@@ -231,29 +264,35 @@ const DETAIL_FIELDS = `
   "artists": artists[]->{_id, name, "slug": slug.current},
   "exhibition": *[_type == "exhibition" && references(^._id)][0]{
     title, "slug": slug.current
-  }
+  },
+  "otherDates": select(
+    defined(program) => *[_type == "event" && program._ref == ^.program._ref
+        && _id != ^._id && date >= $today] | order(date asc) [0...3] { ${LIST_FIELDS} },
+    []
+  )
 `;
 
 /** One occurrence of a program, addressed by program and date. */
 export async function getEvent(
   programSlug: string,
-  dateSlug: string
+  dateSlug: string,
+  today: string
 ): Promise<EventDetail | null> {
   return sanity.fetch<EventDetail | null>(
     `*[_type == "event"
         && slug.current == $dateSlug
         && program->slug.current == $programSlug][0]{ ${DETAIL_FIELDS} }`,
-    { programSlug, dateSlug }
+    { programSlug, dateSlug, today }
   );
 }
 
 /** A one-off, which belongs to no program and so carries its own title. */
-export async function getStandaloneEvent(slug: string): Promise<EventDetail | null> {
+export async function getStandaloneEvent(slug: string, today: string): Promise<EventDetail | null> {
   return sanity.fetch<EventDetail | null>(
     `*[_type == "event"
         && slug.current == $slug
         && !defined(program)][0]{ ${DETAIL_FIELDS} }`,
-    { slug }
+    { slug, today }
   );
 }
 
@@ -448,33 +487,64 @@ export async function getExhibition(slug: string): Promise<ExhibitionDetail | nu
  * Home page
  * ------------------------------------------------------------------ */
 
+/** A program as Home lists it: a photo row, or a name and a line of text. */
+export type HomeProgram = {
+  _id: string;
+  name: string;
+  slug: string;
+  kind: 'ongoing' | 'limited';
+  /** Who leads it, shown as "with …". Empty means no line. */
+  ledBy?: string;
+  shortDescription: string;
+  heroImage?: { url: string; hotspot?: { x: number; y: number } };
+  featureOnHome: boolean;
+};
+
+/** The event in the hero. Its image falls back to its program's photo. */
+export type FeaturedEvent = ListEvent & {
+  image?: { url: string; hotspot?: { x: number; y: number } };
+};
+
 export type HomeContent = {
-  featured: ProgramCard[];
+  /** The soonest upcoming event with "Feature on the home page" set, or null. */
+  featuredEvent: FeaturedEvent | null;
   upcoming: ListEvent[];
+  /** Every program that is not retired, by name. */
+  programs: HomeProgram[];
 };
 
 /**
- * The two things on the home page that go stale: what is coming up, and
- * which programs the board wants led with. Both are editable — before this
- * the home page was entirely hardcoded, so `featureOnHome` existed in the
- * studio and changed nothing.
+ * Everything on the home page that comes from the studio. Every field it
+ * reads is optional: before the event field ships there is simply no
+ * featured event, and the hero shows the photo instead.
  */
-export async function getHomeContent(today: string, limit = 3): Promise<HomeContent> {
-  return sanity.fetch(
+export async function getHomeContent(today: string, limit = 6): Promise<HomeContent> {
+  const content: HomeContent = await sanity.fetch(
     `{
-      "featured": *[_type == "program" && featureOnHome == true
-                    && status == "active" && defined(slug.current)]
-        | order(name asc) {
-          _id, name, ledBy, kind, status, shortDescription,
-          "slug": slug.current,
-          "heroImage": heroImage{"url": asset->url},
-          "upcomingCount": count(*[_type == "event" && program._ref == ^._id && date >= $today])
+      "featuredEvent": *[_type == "event" && featureOnHome == true && date >= $today]
+        | order(date asc) [0] {
+          ${LIST_FIELDS},
+          "description": coalesce(program->shortDescription, pt::text(noteOverride)),
+          "image": coalesce(image, program->heroImage){"url": asset->url, hotspot}
         },
       "upcoming": *[_type == "event" && date >= $today]
-        | order(date asc) [0...$limit] { ${LIST_FIELDS} }
+        | order(date asc) [0...$fetch] { ${LIST_FIELDS} },
+      "programs": *[_type == "program" && defined(slug.current) && status != "retired"]
+        | order(name asc) {
+          _id, name, ledBy, kind, shortDescription,
+          "slug": slug.current,
+          "featureOnHome": coalesce(featureOnHome, false),
+          "heroImage": heroImage{"url": asset->url, hotspot}
+        }
     }`,
-    { today, limit }
+    // One extra, so the list still has six when the featured event is among them.
+    { today, fetch: limit + 1 }
   );
+  const featuredId = content.featuredEvent?._id;
+  return {
+    ...content,
+    upcoming: content.upcoming.filter((e) => e._id !== featuredId).slice(0, limit),
+  };
 }
 
 /* ------------------------------------------------------------------ *

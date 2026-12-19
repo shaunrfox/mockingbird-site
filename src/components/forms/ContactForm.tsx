@@ -226,15 +226,19 @@ export function ContactForm() {
         </Button>
 
         <Box>
-          <Turnstile
-            ref={turnstileRef}
-            siteKey={TURNSTILE_SITE_KEY}
-            onSuccess={(token) => setValue("turnstileToken", token)}
-            onError={() =>
-              setErrorMessage("Verification failed. Please try again.")
-            }
-            options={{ size: "invisible" }}
-          />
+          {/* The invisible check needs no input, but its frame adds Tab stops
+              with no visible focus. inert keeps the keyboard out of it. */}
+          <div inert>
+            <Turnstile
+              ref={turnstileRef}
+              siteKey={TURNSTILE_SITE_KEY}
+              onSuccess={(token) => setValue("turnstileToken", token)}
+              onError={() =>
+                setErrorMessage("Verification failed. Please try again.")
+              }
+              options={{ size: "invisible" }}
+            />
+          </div>
           {errors.turnstileToken && (
             <Text size="14" color="text.danger">
               Please complete the verification

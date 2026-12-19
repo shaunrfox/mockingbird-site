@@ -1,13 +1,18 @@
 import { Link } from 'react-router';
 import { Box, Divider, Heading, Text } from '@okshaun/components';
-import { Flex, VStack } from '@styled-system/jsx';
+import { Flex, Grid, VStack } from '@styled-system/jsx';
+import { css, cx } from '@styled-system/css';
 import { link } from '@styled-system/recipes';
 import { SiteWrapper } from '../../src/components/SiteWrapper';
 import { RichText } from '../../src/components/RichText';
 import { ContentImage } from '../../src/components/ContentImage';
+import { ArtistCard } from '../../src/components/ArtistCard/ArtistCard';
 import { exhibitionDates } from '../../src/lib/exhibition-format';
 import { eventHref, getExhibition } from '../../src/lib/sanity';
 import type { Route } from './+types/exhibition';
+
+const arrowLink = cx(link({ underline: false }), css({ color: 'text' }));
+const eyebrowLink = cx(link({ underline: false }), css({ color: 'text.subtle' }));
 
 export async function loader({ params }: Route.LoaderArgs) {
   const exhibition = await getExhibition(params.slug);
@@ -26,17 +31,28 @@ export function meta({ data }: Route.MetaArgs) {
   ];
 }
 
+// The same columns as the Artists page (ArtistsIndex), so a card looks the
+// same in both places.
+const artistColumns = { base: 1, sm: 2, lg: 4 } as const;
+
 export default function Exhibition({ loaderData }: Route.ComponentProps) {
   const { exhibition: e } = loaderData;
 
   return (
     <SiteWrapper>
-      <VStack alignItems="flex-start" gap="24" py="48">
-        <Box>
-          {e.series ? <Text>{e.series}</Text> : null}
+      <VStack alignItems="stretch" gap="32" py="48" width="full">
+        <VStack alignItems="flex-start" gap="8">
+          <Text textStyle="mono.md" textTransform="uppercase" letterSpacing="wide">
+            <Link to="/exhibitions" className={eyebrowLink}>
+              Exhibitions
+            </Link>
+          </Text>
           <Heading as="h1">{e.title}</Heading>
-          <Text>{exhibitionDates(e)}</Text>
-        </Box>
+          <Text textStyle="body.md" color="text.subtlest">
+            {e.series ? `${e.series} · ` : ''}
+            {exhibitionDates(e)}
+          </Text>
+        </VStack>
 
         {/* 7 of the 9 exhibitions on the old site have no image, so the page
             has to look finished without one. */}
@@ -52,32 +68,46 @@ export default function Exhibition({ loaderData }: Route.ComponentProps) {
           </Box>
         ) : null}
 
-        <RichText value={e.description} />
+        {e.description?.length ? (
+          <Box maxWidth="[680px]">
+            <RichText value={e.description} />
+          </Box>
+        ) : null}
 
         {e.artists?.length ? (
           <>
             <Divider direction="horizontal" />
-            <Box>
-              <Heading as="h2">Artists</Heading>
-              <VStack alignItems="flex-start" gap="2">
+            <VStack alignItems="stretch" gap="24">
+              <Heading as="h2" level="h3">
+                Artists
+              </Heading>
+              <Grid
+                as="ul"
+                columns={artistColumns}
+                gap="24"
+                width="full"
+                listStyle="none"
+                p="0"
+                m="0"
+              >
                 {e.artists.map((a) => (
-                  <Text key={a._id}>
-                    <Link to={`/artists/${a.slug}`} className={link({ underline: false })}>
-                      {a.name}
-                    </Link>
-                  </Text>
+                  <li key={a._id}>
+                    <ArtistCard artist={a} />
+                  </li>
                 ))}
-              </VStack>
-            </Box>
+              </Grid>
+            </VStack>
           </>
         ) : null}
 
         {e.relatedEvents?.length ? (
           <>
             <Divider direction="horizontal" />
-            <Box>
-              <Heading as="h2">Events</Heading>
-              <VStack alignItems="flex-start" gap="3">
+            <VStack alignItems="flex-start" gap="16">
+              <Heading as="h2" level="h3">
+                Events
+              </Heading>
+              <VStack alignItems="flex-start" gap="12">
                 {e.relatedEvents.map((ev) => (
                   <Flex key={ev._id} flexDir="column">
                     <Text textStyle="heading.sm">
@@ -96,13 +126,15 @@ export default function Exhibition({ loaderData }: Route.ComponentProps) {
                   </Flex>
                 ))}
               </VStack>
-            </Box>
+            </VStack>
           </>
         ) : null}
 
-        <Link to="/exhibitions" className={link({ underline: false })}>
-          All exhibitions
-        </Link>
+        <Text as="p" textStyle="mono.md">
+          <Link to="/exhibitions" className={arrowLink}>
+            All exhibitions →
+          </Link>
+        </Text>
       </VStack>
     </SiteWrapper>
   );
