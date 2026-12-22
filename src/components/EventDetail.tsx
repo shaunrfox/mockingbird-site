@@ -9,6 +9,7 @@ import { Event } from './Event/Event';
 import { RichText } from './RichText';
 import { signupsOpen, type EventDetail } from '../lib/sanity';
 import { eventTitle, eventWhen, lastDay, longDate } from '../lib/event-format';
+import { todayInAustin } from '../lib/today';
 
 /**
  * The event page itself. Two routes render it — an occurrence at
@@ -32,8 +33,8 @@ const arrowLink = cx(link({ underline: false }), css({ color: 'text' }));
 
 export function EventDetailPage({ event }: { event: EventDetail }) {
   const title = eventTitle(event);
-  // A multi-day event stays open for signups until its last day is over.
-  const isPast = lastDay(event) < new Date().toISOString().slice(0, 10);
+  // A multi-day event stays open for signups until its last day is over in Austin.
+  const isPast = lastDay(event) < todayInAustin();
   const hasDescription = Array.isArray(event.description) && event.description.length > 0;
   const open = signupsOpen(event) && !isPast;
   const fields = event.program?.registration?.fields ?? [];

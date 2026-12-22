@@ -16,11 +16,12 @@
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
+import { todayInAustin } from '../src/lib/today.ts';
 
 export type BuildInfo = {
   /** A hash of every published document's id and revision. */
   fingerprint: string;
-  /** The first day (UTC, YYYY-MM-DD) on which a page changes without an edit. */
+  /** The first day (in Austin, YYYY-MM-DD) on which a page changes without an edit. */
   nextChange: string | null;
   builtAt: string;
 };
@@ -31,9 +32,6 @@ const OUT = 'build/client/build-info.json';
 const DAY = 864e5;
 // scripts/build-ics.ts keeps a year of past events in the feed.
 const FEED_DAYS = 365;
-
-/** Today in UTC, the same way the route loaders compute it. */
-export const todayUTC = () => new Date().toISOString().slice(0, 10);
 
 export function addDays(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
@@ -131,7 +129,7 @@ async function fetchLive(url: string): Promise<unknown> {
 }
 
 async function write() {
-  const today = todayUTC();
+  const today = todayInAustin();
   const info: BuildInfo = {
     fingerprint: await fingerprint(),
     nextChange: await nextChange(today),
@@ -147,7 +145,7 @@ async function check() {
   const url = env('BUILD_INFO_URL') ?? `${site}/build-info.json`;
   let decision: Decision;
   try {
-    decision = decide(await fetchLive(url), await fingerprint(), todayUTC());
+    decision = decide(await fetchLive(url), await fingerprint(), todayInAustin());
   } catch (e) {
     decision = { build: true, reason: `The check failed (${(e as Error).message}), so build anyway.` };
   }

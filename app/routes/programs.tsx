@@ -7,10 +7,11 @@ import { SiteWrapper } from '../../src/components/SiteWrapper';
 import { Event } from '../../src/components/Event/Event';
 import { YellowCard } from '../../src/components/YellowCard';
 import { getPrograms, type ProgramCard } from '../../src/lib/sanity';
+import { todayInAustin } from '../../src/lib/today';
 import type { Route } from './+types/programs';
 
 export async function loader() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayInAustin();
   return { programs: await getPrograms(today) };
 }
 

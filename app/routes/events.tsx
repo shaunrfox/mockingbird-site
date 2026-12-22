@@ -1,9 +1,10 @@
 import { EventsIndex } from '../../src/pages/EventsIndex';
 import { getEventPrograms, getEventsList } from '../../src/lib/sanity';
+import { todayInAustin } from '../../src/lib/today';
 import type { Route } from './+types/events';
 
 export async function loader() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayInAustin();
   const [{ upcoming, past }, programs] = await Promise.all([
     getEventsList(today),
     getEventPrograms(),
