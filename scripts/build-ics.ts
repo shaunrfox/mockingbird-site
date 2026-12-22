@@ -15,7 +15,9 @@ import { writeFileSync } from 'node:fs';
 import { loadEnv } from 'vite';
 import { todayInAustin } from '../src/lib/today.ts';
 
-Object.assign(process.env, loadEnv('production', process.cwd(), 'VITE_'));
+// The Sanity ids, and the optional read token, from .env files. Values already
+// in the environment (as in CI) win over the files.
+Object.assign(process.env, loadEnv('production', process.cwd(), ['VITE_', 'SANITY_READ_TOKEN']));
 
 const ZONE = 'America/Chicago';
 const DOMAIN = 'mkbd.org';

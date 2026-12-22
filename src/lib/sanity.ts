@@ -12,6 +12,13 @@ export const projectId =
 export const dataset =
   env?.VITE_SANITY_DATASET ?? nodeEnv?.VITE_SANITY_DATASET ?? 'production';
 
+// A read token lets the build read a private dataset. Without one the client
+// reads the dataset as a public visitor would. The token comes from
+// process.env only, which exists at build time in Node and not in the
+// browser, so it never reaches the bundle. Never give it a VITE_ prefix:
+// Vite would ship it to the browser.
+const token = nodeEnv?.SANITY_READ_TOKEN || undefined;
+
 export const sanity = createClient({
   projectId,
   dataset,
@@ -19,6 +26,10 @@ export const sanity = createClient({
   // Content is fetched at build time, so read from the API rather than the
   // CDN — a stale edit would be baked into the deploy.
   useCdn: false,
+  token,
+  // Published documents only. With a token, the API would otherwise return
+  // drafts as well, and a draft must never reach the site.
+  perspective: 'published',
 });
 
 /**
