@@ -3,7 +3,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { msUntilClose, signupsClosed } from '../src/lib/signups.ts';
+import { msUntilClose, ONE_OFF_FIELDS, signupFields, signupsClosed } from '../src/lib/signups.ts';
 
 const at = (iso: string) => new Date(iso);
 
@@ -40,6 +40,26 @@ test('signupsClosed: reads a time with an offset the same as its UTC form', () =
 
 test('signupsClosed: an unreadable value leaves signups open, as in the Worker', () => {
   assert.equal(signupsClosed('not a date', at('2030-01-01T00:00:00Z')), false);
+});
+
+test('signupFields: a one-off asks for a name and an email address', () => {
+  const fields = signupFields({});
+  assert.deepEqual(
+    fields.map((f) => [f.name, f.label, f.type, f.required]),
+    [
+      ['full_name', 'Your name', 'text', true],
+      ['email', 'Email address', 'email', true],
+    ]
+  );
+  assert.equal(fields, ONE_OFF_FIELDS);
+  assert.equal(signupFields({ program: null }), ONE_OFF_FIELDS);
+});
+
+test('signupFields: a program date uses the program form, even an empty one', () => {
+  const programFields = [{ _key: 'a', name: 'phone', label: 'Phone', type: 'phone' as const }];
+  assert.equal(signupFields({ program: { registration: { fields: programFields } } }), programFields);
+  assert.deepEqual(signupFields({ program: {} }), []);
+  assert.deepEqual(signupFields({ program: { registration: {} } }), []);
 });
 
 test('msUntilClose: the time left when the close is ahead and within one timer', () => {

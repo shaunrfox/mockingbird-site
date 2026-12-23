@@ -2,8 +2,9 @@
  * Signup rules the event page shares with the signup Worker. The Worker
  * refuses a signup on the same rules, so the two must stay in step.
  *
- * It has no imports, so the tests can run it on plain Node.
+ * It imports only types, so the tests can run it on plain Node.
  */
+import type { RegistrationField } from './sanity';
 
 /**
  * True once the "Signups close" time has passed.
@@ -22,6 +23,23 @@ export function signupsClosed(
   const closes = Date.parse(registrationCloses);
   if (Number.isNaN(closes)) return false;
   return closes < now.getTime();
+}
+
+/**
+ * The questions a one-off asks. A one-off has no program to hold a form, so
+ * it asks for a name and an email address.
+ */
+export const ONE_OFF_FIELDS: RegistrationField[] = [
+  { _key: 'one-off-full-name', name: 'full_name', label: 'Your name', type: 'text', required: true },
+  { _key: 'one-off-email', name: 'email', label: 'Email address', type: 'email', required: true },
+];
+
+/** The form for an event: its program's questions, or the one-off questions. */
+export function signupFields(e: {
+  program?: { registration?: { fields?: RegistrationField[] } } | null;
+}): RegistrationField[] {
+  if (!e.program) return ONE_OFF_FIELDS;
+  return e.program.registration?.fields ?? [];
 }
 
 /**

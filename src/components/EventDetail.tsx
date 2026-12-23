@@ -11,7 +11,7 @@ import { RichText } from './RichText';
 import { signupsOpen, type EventDetail } from '../lib/sanity';
 import { eventTitle, eventWhen, lastDay, longDate } from '../lib/event-format';
 import { todayInAustin } from '../lib/today';
-import { msUntilClose, signupsClosed } from '../lib/signups';
+import { msUntilClose, signupFields, signupsClosed } from '../lib/signups';
 
 /**
  * The event page itself. Two routes render it — an occurrence at
@@ -65,7 +65,8 @@ export function EventDetailPage({ event, builtAt }: { event: EventDetail; builtA
   const open = signupsOpen(event) && !isPast;
   // The signup Worker refuses a signup after this time, so hide the form too.
   const closed = useSignupsClosed(event.registrationCloses, builtAt);
-  const fields = event.program?.registration?.fields ?? [];
+  // A one-off has no program form, so it asks for a name and an email address.
+  const fields = signupFields(event);
   const hasForm = open && fields.length > 0;
   const others = event.otherDates ?? [];
 
