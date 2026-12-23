@@ -46,6 +46,7 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL }}
           VITE_SANITY_PROJECT_ID: ${{ secrets.VITE_SANITY_PROJECT_ID }}
           VITE_SANITY_DATASET: ${{ secrets.VITE_SANITY_DATASET }}
+          SANITY_READ_TOKEN: ${{ secrets.SANITY_READ_TOKEN }}
 
       - name: Install dependencies
         if: steps.check.outputs.build != 'false'
