@@ -395,7 +395,7 @@ export default function About({ people }: { people: Person[] }) {
               </ApproachItem>
               <ApproachItem heading="Funding">
                 <StoryText>
-                  Mockingbird Arts has applied for 501(c)(3) status with the IRS, and is
+                  Mockingbird Arts is applying for 501(c)(3) status with the IRS, and is
                   supported through donations from both individuals and organizations.
                 </StoryText>
               </ApproachItem>
