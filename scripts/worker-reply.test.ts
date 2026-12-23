@@ -59,3 +59,28 @@ test('readWorkerReply: the fallback appears only when the Worker gives nothing t
     assert.equal(r.message, FALLBACK_ERROR, JSON.stringify(body));
   }
 });
+
+// The interest form on a program page posts to /interest with these fields.
+const INTEREST_FIELDS = ['full_name', 'email', 'message'];
+
+test('readWorkerReply: the interest form shows its own default thanks', () => {
+  assert.deepEqual(
+    readWorkerReply({ success: true }, INTEREST_FIELDS, "Thanks. We'll let you know when Maker Mondays meets next."),
+    { ok: true, message: "Thanks. We'll let you know when Maker Mondays meets next." }
+  );
+});
+
+test('readWorkerReply: a message error sits beside the message field', () => {
+  assert.deepEqual(
+    readWorkerReply(
+      { success: false, errors: { message: 'Please keep the message under 5000 characters' } },
+      INTEREST_FIELDS
+    ),
+    {
+      ok: false,
+      message: '',
+      fieldErrors: { message: 'Please keep the message under 5000 characters' },
+      turnstileError: undefined,
+    }
+  );
+});

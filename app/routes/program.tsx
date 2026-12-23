@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { Box, Button, Divider, Heading, Text } from '@okshaun/components';
 import { link } from '@styled-system/recipes';
@@ -7,6 +8,7 @@ import { SiteWrapper } from '../../src/components/SiteWrapper';
 import { RichText } from '../../src/components/RichText';
 import { Event } from '../../src/components/Event/Event';
 import { PullQuote } from '../../src/components/PullQuote';
+import { InterestForm } from '../../src/components/forms';
 import { eventHref, getProgram, type ProgramEvent } from '../../src/lib/sanity';
 import { todayInAustin } from '../../src/lib/today';
 import { eventDates, eventTimes } from '../../src/lib/event-format';
@@ -89,6 +91,7 @@ const arrowLink = cx(link({ underline: false }), css({ color: 'text' }));
 export default function ProgramPage({ loaderData }: Route.ComponentProps) {
   const { program } = loaderData;
   const upcoming = program.upcoming.slice(0, UPCOMING_SHOWN);
+  const [asking, setAsking] = useState(false);
 
   return (
     <SiteWrapper alignItems="stretch">
@@ -115,9 +118,21 @@ export default function ProgramPage({ loaderData }: Route.ComponentProps) {
               </Text>
               {/* The full description reads a step quieter than the lead above it. */}
               <RichText value={program.description} tone="quiet" />
-              <Button as={Link} to="/contact" variant="hollow" size="sm">
+              {/* The form opens in place, so asking keeps the program in view. */}
+              <Button
+                variant="hollow"
+                size="sm"
+                aria-expanded={asking}
+                aria-controls="ask-about"
+                onClick={() => setAsking((open) => !open)}
+              >
                 {`Ask about ${program.name}`}
               </Button>
+              {asking && (
+                <Box id="ask-about" alignSelf="stretch" maxWidth="[480px]">
+                  <InterestForm programId={program._id} programName={program.name} />
+                </Box>
+              )}
             </VStack>
 
             {program.past.length > 0 && (
