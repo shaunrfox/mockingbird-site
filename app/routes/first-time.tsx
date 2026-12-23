@@ -1,9 +1,10 @@
 import { FirstTime } from '../../src/pages/FirstTime';
 import { getPrograms } from '../../src/lib/sanity';
+import { todayInAustin } from '../../src/lib/today';
 import type { Route } from './+types/first-time';
 
 export async function loader() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayInAustin();
   return { programs: await getPrograms(today) };
 }
 

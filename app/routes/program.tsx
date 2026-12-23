@@ -8,6 +8,7 @@ import { RichText } from '../../src/components/RichText';
 import { Event } from '../../src/components/Event/Event';
 import { PullQuote } from '../../src/components/PullQuote';
 import { eventHref, getProgram, type ProgramEvent } from '../../src/lib/sanity';
+import { todayInAustin } from '../../src/lib/today';
 import { eventDates, eventTimes } from '../../src/lib/event-format';
 import type { Route } from './+types/program';
 
@@ -16,7 +17,7 @@ import type { Route } from './+types/program';
  * The result is baked into the prerendered HTML.
  */
 export async function loader({ params }: Route.LoaderArgs) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayInAustin();
   const program = await getProgram(params.slug, today);
   if (!program) throw new Response('Not found', { status: 404 });
   return { program };

@@ -1,3 +1,4 @@
+import { useCallback, useSyncExternalStore } from 'react';
 import { Link } from 'react-router';
 import { Box, Divider, Heading, Text } from '@okshaun/components';
 import { link } from '@styled-system/recipes';
@@ -9,6 +10,8 @@ import { Event } from './Event/Event';
 import { RichText } from './RichText';
 import { signupsOpen, type EventDetail } from '../lib/sanity';
 import { eventTitle, eventWhen, lastDay, longDate } from '../lib/event-format';
+import { todayInAustin } from '../lib/today';
+import { msUntilClose, signupFields, signupsClosed } from '../lib/signups';
 
 /**
  * The event page itself. Two routes render it — an occurrence at
@@ -30,13 +33,41 @@ const layout = css({
 // Arrow links in the mono face and the text color, as on the event cards.
 const arrowLink = cx(link({ underline: false }), css({ color: 'text' }));
 
-export function EventDetailPage({ event }: { event: EventDetail }) {
+/**
+ * Whether "Signups close" has passed. The build writes the answer at build
+ * time into the HTML, and the browser starts from that same answer so the
+ * page hydrates cleanly. React then checks the browser's own clock, and
+ * checks again when the close time comes while the page is open.
+ */
+function useSignupsClosed(closes: string | undefined, builtAt: string): boolean {
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const ms = msUntilClose(closes);
+      if (ms === null) return () => {};
+      // A second late, so the check runs after the close, never on it.
+      const id = setTimeout(onChange, ms + 1000);
+      return () => clearTimeout(id);
+    },
+    [closes]
+  );
+  return useSyncExternalStore(
+    subscribe,
+    () => signupsClosed(closes),
+    () => signupsClosed(closes, new Date(builtAt))
+  );
+}
+
+export function EventDetailPage({ event, builtAt }: { event: EventDetail; builtAt: string }) {
   const title = eventTitle(event);
-  // A multi-day event stays open for signups until its last day is over.
-  const isPast = lastDay(event) < new Date().toISOString().slice(0, 10);
+  // A multi-day event stays open for signups until its last day is over in Austin.
+  const isPast = lastDay(event) < todayInAustin();
   const hasDescription = Array.isArray(event.description) && event.description.length > 0;
   const open = signupsOpen(event) && !isPast;
-  const fields = event.program?.registration?.fields ?? [];
+  // The signup Worker refuses a signup after this time, so hide the form too.
+  const closed = useSignupsClosed(event.registrationCloses, builtAt);
+  // A one-off has no program form, so it asks for a name and an email address.
+  const fields = signupFields(event);
+  const hasForm = open && fields.length > 0;
   const others = event.otherDates ?? [];
 
   return (
@@ -121,7 +152,11 @@ export function EventDetailPage({ event }: { event: EventDetail }) {
             <Text as="p" textStyle="body.lg" color="text">
               This one has already happened.
             </Text>
-          ) : open && fields.length > 0 ? (
+          ) : hasForm && closed ? (
+            <Text as="p" textStyle="body.lg" color="text">
+              Signups for this date are closed.
+            </Text>
+          ) : hasForm ? (
             <Box>
               <Heading as="h2" level="h3">
                 Sign up

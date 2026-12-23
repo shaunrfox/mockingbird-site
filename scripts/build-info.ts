@@ -12,15 +12,19 @@
  *
  * It runs on plain Node, with no packages, so the check can run before `npm ci`.
  * The check never fails the job: if anything is missing or unreadable, it builds.
+ *
+ * When SANITY_READ_TOKEN is set, it reads Sanity with that token, as the build
+ * does, so it keeps working once the dataset is private.
  */
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
+import { todayInAustin } from '../src/lib/today.ts';
 
 export type BuildInfo = {
   /** A hash of every published document's id and revision. */
   fingerprint: string;
-  /** The first day (UTC, YYYY-MM-DD) on which a page changes without an edit. */
+  /** The first day (in Austin, YYYY-MM-DD) on which a page changes without an edit. */
   nextChange: string | null;
   builtAt: string;
 };
@@ -31,9 +35,6 @@ const OUT = 'build/client/build-info.json';
 const DAY = 864e5;
 // scripts/build-ics.ts keeps a year of past events in the feed.
 const FEED_DAYS = 365;
-
-/** Today in UTC, the same way the route loaders compute it. */
-export const todayUTC = () => new Date().toISOString().slice(0, 10);
 
 export function addDays(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
@@ -58,8 +59,14 @@ async function query<T>(groq: string, params: Record<string, string> = {}): Prom
   if (!projectId) throw new Error('VITE_SANITY_PROJECT_ID is not set.');
   const url = new URL(`https://${projectId}.api.sanity.io/v2024-01-01/data/query/${dataset}`);
   url.searchParams.set('query', groq);
+  // Published documents only, as the site's own client reads them.
+  url.searchParams.set('perspective', 'published');
   for (const [k, v] of Object.entries(params)) url.searchParams.set(`$${k}`, JSON.stringify(v));
-  const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+  const token = env('SANITY_READ_TOKEN');
+  const res = await fetch(url, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    signal: AbortSignal.timeout(20_000),
+  });
   if (!res.ok) throw new Error(`Sanity answered ${res.status}.`);
   return ((await res.json()) as { result: T }).result;
 }
@@ -68,10 +75,14 @@ async function query<T>(groq: string, params: Record<string, string> = {}): Prom
  * Every published document, not only the types the pages query. A publish
  * anywhere bumps its _rev, and a delete removes its row. An edit to a type no
  * page reads costs one extra build, which is safe.
+ *
+ * Only ids without a dot count. Drafts and system documents have a dot in
+ * their id. A public reader never sees them, but a token can, so this filter
+ * gives the same fingerprint with or without a token.
  */
 export async function fingerprint(): Promise<string> {
   const docs = await query<{ _id: string; _rev: string }[]>(
-    `*[!(_id in path("drafts.**"))] | order(_id asc) { _id, _rev }`
+    `*[_id in path("*")] | order(_id asc) { _id, _rev }`
   );
   const hash = createHash('sha256');
   for (const d of docs) hash.update(`${d._id} ${d._rev}\n`);
@@ -131,7 +142,7 @@ async function fetchLive(url: string): Promise<unknown> {
 }
 
 async function write() {
-  const today = todayUTC();
+  const today = todayInAustin();
   const info: BuildInfo = {
     fingerprint: await fingerprint(),
     nextChange: await nextChange(today),
@@ -147,7 +158,7 @@ async function check() {
   const url = env('BUILD_INFO_URL') ?? `${site}/build-info.json`;
   let decision: Decision;
   try {
-    decision = decide(await fetchLive(url), await fingerprint(), todayUTC());
+    decision = decide(await fetchLive(url), await fingerprint(), todayInAustin());
   } catch (e) {
     decision = { build: true, reason: `The check failed (${(e as Error).message}), so build anyway.` };
   }

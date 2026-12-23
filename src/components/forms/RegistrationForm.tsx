@@ -11,6 +11,7 @@ import {
 import { VStack } from '@styled-system/jsx';
 import { css } from '@styled-system/css';
 import type { RegistrationField } from '~/lib/sanity';
+import { readWorkerReply } from '../../lib/worker-reply';
 
 const WORKER_URL = import.meta.env.PROD
   ? 'https://mockingbird-worker.shaunrfox.workers.dev'
@@ -49,43 +50,57 @@ export function RegistrationForm({
 }) {
   const [status, setStatus] = useState<Status>('idle');
   const [message, setMessage] = useState('');
+  const [turnstileError, setTurnstileError] = useState('');
   const turnstileRef = useRef<TurnstileInstance>(null);
   const {
     register,
     handleSubmit,
     reset,
     setValue,
+    setError,
     formState: { errors },
   } = useForm<Answers & { honeypot?: string; turnstileToken?: string }>();
 
   const onSubmit: SubmitHandler<Answers> = async (values) => {
     setStatus('submitting');
     setMessage('');
+    setTurnstileError('');
     const { honeypot, turnstileToken, ...answers } = values as Answers & {
       honeypot?: string;
       turnstileToken?: string;
     };
+    let res: Response;
     try {
-      const res = await fetch(`${WORKER_URL}/register`, {
+      res = await fetch(`${WORKER_URL}/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ eventId, answers, honeypot, turnstileToken }),
       });
-      const result = (await res.json()) as { success: boolean; message?: string };
-      if (result.success) {
-        setStatus('success');
-        setMessage(result.message ?? "You're signed up.");
-        reset();
-      } else {
-        setStatus('error');
-        setMessage(result.message ?? 'Something went wrong. Please try again.');
-      }
     } catch {
       setStatus('error');
       setMessage('Could not reach the server. Please try again.');
-    } finally {
       turnstileRef.current?.reset();
+      return;
     }
+
+    // Show the Worker's own words: "Sorry, this event is full.", a closed
+    // event, or an error beside the field it is about. A reply that is not
+    // JSON (a gateway error page) gets the general message.
+    const body: unknown = await res.json().catch(() => null);
+    const reply = readWorkerReply(body, fields.map((f) => f.name));
+    turnstileRef.current?.reset();
+    if (reply.ok) {
+      setStatus('success');
+      setMessage(reply.message);
+      reset();
+      return;
+    }
+    setStatus('error');
+    setMessage(reply.message);
+    setTurnstileError(reply.turnstileError ?? '');
+    Object.entries(reply.fieldErrors).forEach(([name, text], i) => {
+      setError(name, { type: 'server', message: text }, { shouldFocus: i === 0 });
+    });
   };
 
   if (status === 'success') {
@@ -93,7 +108,9 @@ export function RegistrationForm({
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)}>
+    // handleSubmit is called on submit, not during render: onSubmit uses the
+    // Turnstile ref, and refs are read only outside render.
+    <form onSubmit={(e) => handleSubmit(onSubmit)(e)}>
       <VStack alignItems="stretch" gap="16">
         {fields.map((f) => {
           const rules = f.required ? { required: `${f.label} is required` } : {};
@@ -106,7 +123,7 @@ export function RegistrationForm({
               </Label>
 
               {f.type === 'textarea' ? (
-                <Textarea id={f.name} {...register(f.name, rules)} />
+                <Textarea id={f.name} error={!!err} {...register(f.name, rules)} />
               ) : f.type === 'checkbox' ? (
                 <input id={f.name} type="checkbox" {...register(f.name)} />
               ) : f.type === 'select' ? (
@@ -121,12 +138,13 @@ export function RegistrationForm({
               ) : (
                 <TextInput
                   id={f.name}
+                  error={!!err}
                   type={f.type === 'email' ? 'email' : f.type === 'phone' ? 'tel' : 'text'}
                   {...register(f.name, rules)}
                 />
               )}
 
-              {err ? <Text>{String(err.message)}</Text> : null}
+              {err ? <Text color="text.danger">{String(err.message)}</Text> : null}
             </VStack>
           );
         })}
@@ -142,12 +160,21 @@ export function RegistrationForm({
           siteKey={TURNSTILE_SITE_KEY}
           onSuccess={(token) => setValue('turnstileToken', token)}
         />
+        {turnstileError ? (
+          <Text color="text.danger" role="alert">
+            {turnstileError}
+          </Text>
+        ) : null}
 
         <Button type="submit" disabled={status === 'submitting'}>
           {status === 'submitting' ? 'Sending…' : 'Sign up'}
         </Button>
 
-        {status === 'error' ? <Text>{message}</Text> : null}
+        {status === 'error' && message ? (
+          <Text color="text.danger" role="alert">
+            {message}
+          </Text>
+        ) : null}
       </VStack>
     </form>
   );

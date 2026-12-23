@@ -2,8 +2,10 @@ import type { Config } from '@react-router/dev/config';
 import { loadEnv } from 'vite';
 
 // The config runs in Node, outside Vite's env injection, so pull the same
-// VITE_ vars in by hand before anything imports the Sanity client.
-Object.assign(process.env, loadEnv('production', process.cwd(), 'VITE_'));
+// VITE_ vars in by hand before anything imports the Sanity client. The
+// optional SANITY_READ_TOKEN comes in the same way. It only lands in
+// process.env here, in Node: Vite ships VITE_ vars to the browser, never this.
+Object.assign(process.env, loadEnv('production', process.cwd(), ['VITE_', 'SANITY_READ_TOKEN']));
 
 export default {
   // Static site: no server at runtime. The paths below are rendered to real
