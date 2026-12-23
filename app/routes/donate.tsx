@@ -60,7 +60,7 @@ export default function Donate() {
         <VStack gridArea="give" alignItems="stretch" gap="12">
           <GivebutterWidget />
           <Text fontSize="14" color="text.subtlest">
-            Mockingbird Arts has applied for 501(c)(3) status with the IRS. We
+            Mockingbird Arts is applying for 501(c)(3) status with the IRS. We
             will send you a receipt for every gift.
           </Text>
         </VStack>
