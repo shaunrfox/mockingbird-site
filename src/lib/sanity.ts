@@ -262,7 +262,6 @@ export type EventDetail = {
     registration?: {
       enabled?: boolean;
       fields?: RegistrationField[];
-      notifyEmail?: string;
     };
   };
   artists?: { _id: string; name: string; slug: string }[];
@@ -301,7 +300,11 @@ const DETAIL_FIELDS = `
   "slug": slug.current,
   "venue": venue->{name, address, mapUrl, accessNotes},
   "program": program->{
-    name, "slug": slug.current, shortDescription, registration
+    name, "slug": slug.current, shortDescription,
+    // Only what the signup form needs. The notification and leader
+    // addresses are private, and anything fetched here is baked into the
+    // page's HTML and data file.
+    "registration": registration{enabled, fields}
   },
   "artists": artists[]->{_id, name, "slug": slug.current},
   "exhibition": *[_type == "exhibition" && references(^._id)][0]{
