@@ -8,6 +8,7 @@ import { SiteWrapper } from '../components/SiteWrapper';
 import { PageIntro } from '../components/PageIntro';
 import { RuledColumns, RuledItem } from '../components/RuledColumns';
 import { PullQuote } from '../components/PullQuote';
+import { QUOTES } from '../lib/quotes';
 import { Event } from '../components/Event/Event';
 import type { ProgramCard } from '../lib/sanity';
 
@@ -43,11 +44,7 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
   { q: 'Who is it for?', a: 'Artists of every discipline and experience level.' },
   {
     q: 'What does it cost?',
-    a: 'Maker Mondays, Artist Mornings and the Visual Art Critique Group are free. Scholarships are available for The Intensive.',
-  },
-  {
-    q: 'What should I bring?',
-    a: 'Whatever you’re working on. At Artist Mornings, you can also just come see what others are making.',
+    a: 'Most of our programs are free of charge. For those that require a fee, we do our best to keep it affordable, and scholarships are always available.',
   },
   {
     q: 'Where do you meet?',
@@ -177,7 +174,7 @@ export function FirstTime({ programs }: Props) {
               ))}
             </dl>
           </VStack>
-          <PullQuote quote="Attention is the rarest and purest form of generosity." cite="Simone Weil" />
+          <PullQuote {...QUOTES.weilAttention} />
         </VStack>
       </SiteWrapper>
     </>

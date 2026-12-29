@@ -3,7 +3,7 @@ import { Flex, VStack } from '@styled-system/jsx';
 
 /**
  * Mary Oliver's three lines, on the pale orange panel. Home closes with them,
- * and About opens its story with them. `wide` fills the column, as About's
+ * and About sets them after its story. `wide` fills the column, as About's
  * board shows. Without it the panel fits its text, as Home has always had it.
  */
 export function MaryOliver({ wide = false }: { wide?: boolean }) {

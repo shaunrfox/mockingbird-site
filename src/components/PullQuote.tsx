@@ -1,9 +1,10 @@
 import { Text, Tooltip } from '@okshaun/components';
 import { text } from '@styled-system/recipes';
 import { css, cx } from '@styled-system/css';
+import type { Quote } from '../lib/quotes';
 
 // A short quote on a pale yellow panel, centered. One per page at most, and
-// only from the messaging document's quote bank.
+// only from the quote bank in lib/quotes.ts.
 const panel = css({
   width: 'full',
   maxWidth: 'lg',
@@ -31,18 +32,8 @@ const noticeTrigger = cx(
   })
 );
 
-type PullQuoteProps = {
-  quote: string;
-  /** Who said it, and where: "Austin Kleon, Steal Like an Artist". */
-  cite: string;
-  /**
-   * A notice the source requires, such as a Bible translation's copyright
-   * line. It shows in a tooltip on the citation, on hover and on focus.
-   */
-  notice?: string;
-};
-
-export function PullQuote({ quote, cite, notice }: PullQuoteProps) {
+/** A notice shows in a tooltip on the citation, on hover and on focus. */
+export function PullQuote({ quote, cite, notice }: Quote) {
   return (
     <figure className={panel}>
       <blockquote>

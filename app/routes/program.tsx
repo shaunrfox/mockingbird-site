@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { Box, Button, Divider, Heading, Text } from '@okshaun/components';
 import { link } from '@styled-system/recipes';
 import { css, cx } from '@styled-system/css';
@@ -7,9 +7,11 @@ import { VStack } from '@styled-system/jsx';
 import { SiteWrapper } from '../../src/components/SiteWrapper';
 import { RichText } from '../../src/components/RichText';
 import { Event } from '../../src/components/Event/Event';
-import { PullQuote } from '../../src/components/PullQuote';
+import { RandomQuote } from '../../src/components/RandomQuote';
 import { InterestForm } from '../../src/components/forms';
 import { eventHref, getProgram, type ProgramEvent } from '../../src/lib/sanity';
+import { QUOTE_BUCKETS } from '../../src/lib/quotes';
+import { useHydrated } from '../../src/lib/useHydrated';
 import { todayInAustin } from '../../src/lib/today';
 import { eventDates, eventTimes } from '../../src/lib/event-format';
 import type { Route } from './+types/program';
@@ -91,7 +93,12 @@ const arrowLink = cx(link({ underline: false }), css({ color: 'text' }));
 export default function ProgramPage({ loaderData }: Route.ComponentProps) {
   const { program } = loaderData;
   const upcoming = program.upcoming.slice(0, UPCOMING_SHOWN);
-  const [asking, setAsking] = useState(false);
+  // "Join the waitlist" on /programs links to #ask-about, which opens the form
+  // until someone presses the button. The prerendered page has it closed.
+  const hydrated = useHydrated();
+  const { hash } = useLocation();
+  const [toggled, setToggled] = useState<boolean | null>(null);
+  const asking = toggled ?? (hydrated && hash === '#ask-about');
 
   return (
     <SiteWrapper alignItems="stretch">
@@ -124,7 +131,7 @@ export default function ProgramPage({ loaderData }: Route.ComponentProps) {
                 size="sm"
                 aria-expanded={asking}
                 aria-controls="ask-about"
-                onClick={() => setAsking((open) => !open)}
+                onClick={() => setToggled(!asking)}
               >
                 {`Ask about ${program.name}`}
               </Button>
@@ -146,7 +153,7 @@ export default function ProgramPage({ loaderData }: Route.ComponentProps) {
                     <Text key={e._id} color="text.subtlest">
                       <Link
                         to={eventHref({ slug: e.slug, programSlug: program.slug })}
-                        className={link()}
+                        className={arrowLink}
                       >
                         {/* A date with its own title names it: the program name is the page. */}
                         {e.title ? `${e.title}, ${when(e)}` : when(e)}
@@ -206,10 +213,7 @@ export default function ProgramPage({ loaderData }: Route.ComponentProps) {
         </Box>
 
         <Box pt="24">
-          <PullQuote
-            quote="All creative work builds on what came before."
-            cite="Austin Kleon, Steal Like an Artist"
-          />
+          <RandomQuote from={QUOTE_BUCKETS.programs} />
         </Box>
       </VStack>
     </SiteWrapper>

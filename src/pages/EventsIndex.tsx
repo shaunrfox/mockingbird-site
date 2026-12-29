@@ -194,10 +194,9 @@ export function EventsIndex({ upcoming, past, programs, current }: Props) {
                     someone looking backwards will find them. */}
                 <Text as="p" pt="40" color="text.subtlest">
                   Looking for past shows? See{' '}
-                  <Link to="/exhibitions" className={link()}>
-                    exhibitions
+                  <Link to="/exhibitions" className={arrowLink}>
+                    exhibitions →
                   </Link>
-                  .
                 </Text>
               </Box>
             ) : null}

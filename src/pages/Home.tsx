@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { Box, Button, Divider, Heading, Text } from "@okshaun/components";
+import { Box, Button, Heading, Text } from "@okshaun/components";
 import { link } from "@styled-system/recipes";
 import { css, cx } from "@styled-system/css";
 import { Flex, Grid, VStack } from "@styled-system/jsx";
@@ -9,6 +9,8 @@ import { DateBadge } from "../components/Event/DateBadge";
 import { YellowCard } from "../components/YellowCard";
 import { MaryOliver } from "../components/MaryOliver";
 import { OffsetPhoto } from "../components/OffsetPhoto";
+import { ProgramGallery } from "../components/ProgramGallery";
+import { TexasBird } from "../components/TexasBird";
 import { eventHref, type FeaturedEvent, type HomeProgram, type ListEvent } from "../lib/sanity";
 import { eventWhen } from "../lib/event-format";
 
@@ -19,21 +21,10 @@ type HomeProps = {
 };
 
 const arrowLink = cx(link({ underline: false }), css({ color: "text" }));
-const nameLink = cx(link({ underline: false, bold: true }), css({ color: "text" }));
 
 // Photos are framed by CSS, never cropped at the source, with the "Yellow
 // offset" shadow (yellow.60 at 20%, 12px down and right, no blur).
 const offsetShadow = "[12px 12px 0 0 {colors.yellow.60/20}]";
-
-// 616 × 470 in Figma, at most 384 wide.
-const programPhoto = css({
-  display: "block",
-  width: "full",
-  maxWidth: "[384px]",
-  aspectRatio: "[616 / 470]",
-  objectFit: "cover",
-  boxShadow: offsetShadow,
-});
 
 const featuredCard = css({
   width: "full",
@@ -58,6 +49,22 @@ const eyebrow = css({
   fontWeight: "bold",
   color: "text.subtlest",
 });
+
+const TAGLINE = ["Artists in community", "Engaging the city", "Enriching the culture"];
+
+// One centered line from lg up, sized to fill the page width. Below that, one phrase
+// per line and no dots.
+const tagline = css({
+  width: "full",
+  textAlign: { lg: "center" },
+  fontFamily: "heading",
+  fontWeight: "bold",
+  color: "text",
+  lineHeight: "[1.2]",
+  fontSize: { base: "[clamp(28px, 7.5vw, 44px)]", lg: "[min(3.4vw, 44px)]" },
+});
+const taglinePhrase = css({ display: { base: "block", lg: "inline" }, whiteSpace: "nowrap" });
+const taglineDot = css({ display: { base: "none", lg: "inline" }, color: { base: "yellow.60", _dark: "brand.yellow" }, mx: "[0.25em]" });
 
 // Six dates at md and up, four on a phone. The phone list ends sooner and
 // points to the calendar instead.
@@ -106,62 +113,7 @@ function FeaturedEventCard({ event: e }: { event: FeaturedEvent }) {
   );
 }
 
-/**
- * A featured program: photo on one side, text on the other, alternating. On a
- * phone the photo sits above the text. A program without a photo shows its
- * text alone rather than an empty frame.
- */
-function ProgramRow({ program: p, photoFirst }: { program: HomeProgram; photoFirst: boolean }) {
-  return (
-    <Flex
-      direction={{ base: "column", md: photoFirst ? "row" : "row-reverse" }}
-      gap={{ base: "32", md: "64" }}
-      alignItems={{ base: "flex-start", md: "center" }}
-      width="full"
-    >
-      {p.heroImage ? (
-        <Flex flex="1" width="full" justifyContent={{ base: "flex-start", md: photoFirst ? "flex-start" : "flex-end" }}>
-          <img
-            src={`${p.heroImage.url}?w=800&auto=format`}
-            alt=""
-            loading="lazy"
-            className={programPhoto}
-            style={focalPoint(p.heroImage)}
-          />
-        </Flex>
-      ) : null}
-      <VStack flex="1" alignItems="flex-start" gap="16" maxWidth="[448px]">
-        {/* The name and who leads it read as one unit, so they sit closer than the rest. */}
-        <VStack alignItems="flex-start" gap="4">
-          <Heading as="h3" level="h4">
-            {p.name}
-          </Heading>
-          {p.ledBy ? (
-            <Text textStyle="body.md" color="text.subtle">
-              with {p.ledBy}
-            </Text>
-          ) : null}
-        </VStack>
-        <Text as="p" textStyle="body.lg" color="text.subtlest">
-          {p.shortDescription}
-        </Text>
-        <Button as={Link} to={`/programs/${p.slug}`} variant="primary" size="sm" iconAfter="arrow-right">
-          {`Explore ${p.name}`}
-        </Button>
-      </VStack>
-    </Flex>
-  );
-}
-
 export default function Home({ featuredEvent = null, upcoming = [], programs = [] }: HomeProps) {
-  // The first two programs marked "Feature on the home page" get photo rows.
-  // Everything else is listed below them: weekly and monthly programs first,
-  // then the yearly and cohort ones, as on /programs.
-  const rows = programs.filter((p) => p.featureOnHome).slice(0, 2);
-  const rest = programs
-    .filter((p) => !rows.includes(p))
-    .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "ongoing" ? -1 : 1));
-
   return (
     <>
       <SiteWrapper py={{ base: "48", lg: "64" }}>
@@ -174,18 +126,17 @@ export default function Home({ featuredEvent = null, upcoming = [], programs = [
           <VStack flex="1" alignItems="flex-start" gap="24" minWidth="0">
             <VStack alignItems="flex-start" gap="16">
               <Heading as="h1">
-                Mockingbird Arts is a community in Austin for artists who want to grow.
+                Mockingbird Arts is a nonprofit serving artists and the people of Austin
               </Heading>
               <Text as="p" textStyle="body.lg" color="text.subtlest">
-                We offer artists&rsquo; gatherings, discipline-specific groups (guilds),
-                facilitated critique, and other growth opportunities.
+                We do this through hospitality, artist formation, and cultural engagement for the common good.
               </Text>
             </VStack>
             <Flex gap="12" flexWrap="wrap">
-              <Button as={Link} to="/events" variant="primary">
+              <Button as={Link} to="/events" variant="primary" size="xl">
                 Find a gathering
               </Button>
-              <Button as={Link} to="/donate" variant="hollow">
+              <Button as={Link} to="/donate" variant="hollow" size="xl">
                 Give
               </Button>
             </Flex>
@@ -250,91 +201,54 @@ export default function Home({ featuredEvent = null, upcoming = [], programs = [
         borderColor="yellow.60"
       >
         <SiteWrapper py={{ base: "48", md: "80" }}>
-          <VStack maxWidth="lg" alignItems="flex-start" gap="16">
-            <Heading as="h2" className={eyebrow}>
-              Why a mockingbird?
-            </Heading>
-            <Text as="p" textStyle="heading.sm">
-              A mockingbird learns by listening to the world around it. Then it practices each
-              phrase and makes a song of its own. That&rsquo;s what we help artists do.
+          <VStack alignItems="flex-start" gap={{ base: "48", lg: "64" }} width="full">
+            <Text as="p" className={tagline}>
+              {TAGLINE.map((phrase, i) => (
+                <Box as="span" key={phrase} className={taglinePhrase}>
+                  {i > 0 ? (
+                    <Box as="span" className={taglineDot} aria-hidden="true">
+                      •
+                    </Box>
+                  ) : null}
+                  {phrase}
+                </Box>
+              ))}
             </Text>
-            <Text as="p" textStyle="mono.md">
-              <Link to="/about#our-story" className={arrowLink}>
-                Read our story →
-              </Link>
-            </Text>
-            <Text as="p" textStyle="mono.md" textTransform="uppercase" color="text.subtlest" pt="16">
-              <Box as="span" whiteSpace="nowrap">
-                Artists in community
-              </Box>{" "}
-              •{" "}
-              <Box as="span" whiteSpace="nowrap">
-                Engaging the city
-              </Box>{" "}
-              •{" "}
-              <Box as="span" whiteSpace="nowrap">
-                Enriching the culture
-              </Box>
-            </Text>
+            <Grid
+              gridTemplateColumns={{ base: "1fr", md: "minmax(0, 1fr) auto" }}
+              columnGap="64"
+              rowGap="48"
+              alignItems="center"
+              width="full"
+            >
+              <VStack maxWidth="[560px]" alignItems="flex-start" gap="16">
+                <Heading as="h2" className={eyebrow}>
+                  Why a mockingbird?
+                </Heading>
+                <Text as="p" textStyle="heading.sm">
+                  A mockingbird learns by listening to the world around it. Then it practices each
+                  phrase and makes a song of its own. That&rsquo;s what we help artists do.
+                </Text>
+                <Text as="p" textStyle="mono.md">
+                  <Link to="/about#our-story" className={arrowLink}>
+                    Read our story →
+                  </Link>
+                </Text>
+              </VStack>
+              <VStack alignItems={{ base: "flex-start", md: "center" }} gap="16">
+                <TexasBird />
+                <Text as="p" textStyle="body.md" fontStyle="italic" color="text.subtlest">
+                  Plus, it&rsquo;s the state bird of Texas, y&rsquo;all.
+                </Text>
+              </VStack>
+            </Grid>
           </VStack>
         </SiteWrapper>
       </Box>
 
       {programs.length > 0 && (
-        <SiteWrapper py={{ base: "48", md: "80" }} gap={{ base: "56", md: "80" }}>
-          {rows.length > 0 && rows.some((p) => p.heroImage) && (
-            <VStack maxWidth="4xl" width="full" alignItems="stretch" gap={{ base: "56", md: "64" }}>
-              {rows.map((p, i) => (
-                <ProgramRow key={p._id} program={p} photoFirst={i % 2 === 0} />
-              ))}
-            </VStack>
-          )}
-          {/* With no photos, alternating sides would leave half of each row
-              empty. The two programs sit side by side instead. */}
-          {rows.length > 0 && !rows.some((p) => p.heroImage) && (
-            <Grid
-              maxWidth="[960px]"
-              width="full"
-              gridTemplateColumns={{ base: "1fr", md: "repeat(2, minmax(0, 1fr))" }}
-              columnGap="64"
-              rowGap="56"
-            >
-              {rows.map((p) => (
-                <ProgramRow key={p._id} program={p} photoFirst />
-              ))}
-            </Grid>
-          )}
-          {rest.length > 0 && (
-            <VStack maxWidth="[960px]" width="full" alignItems="stretch" gap="24">
-              <Heading as="h2" textStyle="mono.lg" textTransform="uppercase" color="text.subtle">
-                {rows.length > 0 ? "More programs" : "Programs"}
-              </Heading>
-              <Grid
-                gridTemplateColumns={{ base: "1fr", md: "repeat(2, minmax(0, 1fr))" }}
-                columnGap="64"
-                rowGap={{ base: "24", md: "32" }}
-              >
-                {rest.map((p) => (
-                  <VStack key={p._id} alignItems="flex-start" gap="4">
-                    <Heading as="h3" level="h4">
-                      <Link to={`/programs/${p.slug}`} className={nameLink}>
-                        {p.name}
-                      </Link>
-                    </Heading>
-                    <Text as="p" textStyle="body.lg" color="text.subtlest">
-                      {p.shortDescription}
-                    </Text>
-                  </VStack>
-                ))}
-              </Grid>
-              <Divider direction="horizontal" />
-              <Text as="p" textStyle="mono.md">
-                <Link to="/programs" className={arrowLink}>
-                  Everything we run →
-                </Link>
-              </Text>
-            </VStack>
-          )}
+        <SiteWrapper py={{ base: "48", md: "80" }} alignItems="stretch">
+          <ProgramGallery programs={programs} />
         </SiteWrapper>
       )}
 
@@ -345,7 +259,7 @@ export default function Home({ featuredEvent = null, upcoming = [], programs = [
       <SiteWrapper pb={{ base: "64", md: "96" }}>
         <YellowCard
           heading="Help us make room for artists"
-          body="Every gift helps keep our programs free and open to all."
+          body="Every gift helps keep our programs affordable and open to all."
           action={{ label: "Give", to: "/donate" }}
         />
       </SiteWrapper>

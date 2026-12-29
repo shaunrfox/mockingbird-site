@@ -1,12 +1,11 @@
 import { Link } from 'react-router';
 import { Box, Divider, Heading, Text } from '@okshaun/components';
-import { Flex, Grid, VStack } from '@styled-system/jsx';
+import { Flex, VStack } from '@styled-system/jsx';
 import { css, cx } from '@styled-system/css';
 import { link } from '@styled-system/recipes';
 import { SiteWrapper } from '../../src/components/SiteWrapper';
 import { RichText } from '../../src/components/RichText';
 import { ContentImage } from '../../src/components/ContentImage';
-import { ArtistCard } from '../../src/components/ArtistCard/ArtistCard';
 import { exhibitionDates } from '../../src/lib/exhibition-format';
 import { eventHref, getExhibition } from '../../src/lib/sanity';
 import { eventDates } from '../../src/lib/event-format';
@@ -31,10 +30,6 @@ export function meta({ data }: Route.MetaArgs) {
     ...(e.heroImage ? [{ property: 'og:image', content: e.heroImage.url }] : []),
   ];
 }
-
-// The same columns as the Artists page (ArtistsIndex), so a card looks the
-// same in both places.
-const artistColumns = { base: 1, sm: 2, lg: 4 } as const;
 
 export default function Exhibition({ loaderData }: Route.ComponentProps) {
   const { exhibition: e } = loaderData;
@@ -73,32 +68,6 @@ export default function Exhibition({ loaderData }: Route.ComponentProps) {
           <Box maxWidth="[680px]">
             <RichText value={e.description} />
           </Box>
-        ) : null}
-
-        {e.artists?.length ? (
-          <>
-            <Divider direction="horizontal" />
-            <VStack alignItems="stretch" gap="24">
-              <Heading as="h2" level="h3">
-                Artists
-              </Heading>
-              <Grid
-                as="ul"
-                columns={artistColumns}
-                gap="24"
-                width="full"
-                listStyle="none"
-                p="0"
-                m="0"
-              >
-                {e.artists.map((a) => (
-                  <li key={a._id}>
-                    <ArtistCard artist={a} />
-                  </li>
-                ))}
-              </Grid>
-            </VStack>
-          </>
         ) : null}
 
         {e.relatedEvents?.length ? (

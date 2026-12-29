@@ -6,7 +6,6 @@ import {
   Text,
   Heading,
   Divider,
-  useMediaQuery,
 } from "@okshaun/components";
 import { link } from "@styled-system/recipes";
 import { Grid, Flex, VStack } from "@styled-system/jsx";
@@ -117,6 +116,20 @@ function StaffMember({ person: p, imageFirst }: { person: Person; imageFirst: bo
   );
 }
 
+const boardList = css({ listStyle: "none", m: "0", p: "0" });
+
+const boardRow = css({
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "baseline",
+  gap: "16",
+  py: "12",
+  borderWidth: "0",
+  borderBottomWidth: "1",
+  borderStyle: "solid",
+  borderColor: "border",
+});
+
 const arrowLink = cx(link({ underline: false }), css({ color: "text" }));
 
 // The small bold label over the vision and the mission.
@@ -126,6 +139,28 @@ const bandLabel = css({
   textTransform: "uppercase",
   fontWeight: "bold",
   color: "text.subtlest",
+});
+
+const visionText = css({
+  fontFamily: "heading",
+  fontWeight: "bold",
+  color: "text",
+  lineHeight: "[1.25]",
+  fontSize: { base: "[28px]", md: "[36px]" },
+});
+
+const MISSION = [
+  "To cultivate both the character and craft of the artists of Austin, so they may become who they were meant to be.",
+  "To create opportunities for purposeful engagement with the arts in Austin, in order to deepen our experience of truth, goodness, and beauty.",
+  "To contribute to the flourishing of our city and its culture, for the common good.",
+];
+
+const missionPoint = css({
+  borderWidth: "0",
+  borderTopWidth: "2",
+  borderStyle: "solid",
+  borderColor: { base: "yellow.60", _dark: "brand.yellow" },
+  pt: "16",
 });
 
 // Every section of the page sits in one 896px column.
@@ -179,12 +214,12 @@ function ApproachItem({ heading, children }: { heading: string; children: React.
  * page did before it moved to Sanity.
  */
 export default function About({ people }: { people: Person[] }) {
-  const isDesktop = useMediaQuery("md");
   const staff = people.filter((p) => p.staffTitle);
   const officers = OFFICER_ORDER.flatMap((office) =>
     people.filter((p) => p.boardOffice === office),
   );
   const members = people.filter((p) => p.boardOffice === "director" && !p.staffTitle);
+  const board = [...officers, ...members];
 
   return (
     <VStack gap="0" alignItems="stretch">
@@ -192,7 +227,7 @@ export default function About({ people }: { people: Person[] }) {
         <VStack {...column} gap="12">
           <Heading as="h1">About Mockingbird Arts</Heading>
           <Text as="p" textStyle="body.lg" color="text.subtlest" maxWidth="2xl">
-            A nonprofit serving artists and the people of Austin, through hospitality, artist
+            We're a nonprofit serving artists and the people of Austin, through hospitality, artist
             formation, and cultural engagement for the common good.
           </Text>
         </VStack>
@@ -205,34 +240,33 @@ export default function About({ people }: { people: Person[] }) {
         borderStyle="solid"
         borderColor="yellow.60"
       >
-        <SiteWrapper gap="56" py={{ base: "48", md: "80" }}>
-          <VStack maxWidth="lg" alignItems="start" gap="16">
-            <Heading as="h2" className={bandLabel}>
-              Our vision
-            </Heading>
-            <Text textStyle="heading.sm">
-              The vision of Mockingbird Arts is to guide artists into community,
-              to engage the city, and enrich the culture.
-            </Text>
-          </VStack>
-          <VStack maxWidth="lg" alignItems="start" gap="16">
-            <Heading as="h2" className={bandLabel}>
-              Our mission
-            </Heading>
-            <VStack gap="16">
-              <Text textStyle="heading.sm">
-                To cultivate both the character and craft of the artists of
-                Austin, so they may become who they were meant to be.
+        <SiteWrapper py={{ base: "48", md: "80" }}>
+          <VStack {...column} gap={{ base: "48", md: "64" }}>
+            <VStack alignItems="flex-start" gap="16">
+              <Heading as="h2" className={bandLabel}>
+                Our vision
+              </Heading>
+              <Text as="p" className={visionText}>
+                The vision of Mockingbird Arts is to guide artists into community, to engage the
+                city, and enrich the culture.
               </Text>
-              <Text textStyle="heading.sm">
-                To create opportunities for purposeful engagement with the arts
-                in Austin, in order to deepen our experience of truth, goodness,
-                and beauty.
-              </Text>
-              <Text textStyle="heading.sm">
-                To contribute to the flourishing of our city and its culture,
-                for the common good.
-              </Text>
+            </VStack>
+            <VStack alignItems="stretch" gap="16">
+              <Heading as="h2" className={bandLabel}>
+                Our mission
+              </Heading>
+              <Grid
+                gridTemplateColumns={{ base: "1fr", md: "repeat(3, minmax(0, 1fr))" }}
+                gap="32"
+              >
+                {MISSION.map((point) => (
+                  <Box key={point} className={missionPoint}>
+                    <Text as="p" textStyle="body.lg" color="text">
+                      {point}
+                    </Text>
+                  </Box>
+                ))}
+              </Grid>
             </VStack>
           </VStack>
         </SiteWrapper>
@@ -240,27 +274,9 @@ export default function About({ people }: { people: Person[] }) {
 
       <SiteWrapper py={{ base: "48", md: "80" }}>
         <VStack {...column} gap="48">
-          <VStack alignItems="stretch" gap="32">
-            <Heading as="h2" level="h3" id="our-story">
-              Our story
-            </Heading>
-            <MaryOliver wide />
-            <Text as="p" textStyle="body.lg" fontSize="24" color="text">
-              A mockingbird learns by listening to the world around it. Then it practices each
-              phrase and makes a song of its own. We took its name because that is what we hope
-              for the artists of Austin. We want them to pay close attention, grow in their
-              craft, and share their unique work with the world.
-            </Text>
-            <Grid gridTemplateColumns={{ base: "1fr", md: "repeat(3, minmax(0, 1fr))" }} gap={{ base: "16", md: "24" }}>
-              {["Artists in community", "Engaging the city", "Enriching the culture"].map((t) => (
-                <Box key={t} borderWidth="0" borderTopWidth="2" borderStyle="solid" borderColor="yellow.60" pt="16">
-                  <Text textStyle="body.md" fontFamily="sans" fontWeight="bold" color="text">
-                    {t}
-                  </Text>
-                </Box>
-              ))}
-            </Grid>
-          </VStack>
+          <Heading as="h2" level="h3" id="our-story">
+            Our story
+          </Heading>
 
           <StoryRow heading="Where we come from">
             <StoryText>
@@ -302,6 +318,25 @@ export default function About({ people }: { people: Person[] }) {
               </Button>
             </Flex>
           </StoryRow>
+
+          <VStack alignItems="stretch" gap="32">
+            <MaryOliver wide />
+            <Text as="p" textStyle="body.lg" fontSize="24" color="text">
+              A mockingbird learns by listening to the world around it. Then it practices each
+              phrase and makes a song of its own. We took its name because that is what we hope
+              for the artists of Austin. We want them to pay close attention, grow in their
+              craft, and share their unique work with the world.
+            </Text>
+            <Grid gridTemplateColumns={{ base: "1fr", md: "repeat(3, minmax(0, 1fr))" }} gap={{ base: "16", md: "24" }}>
+              {["Artists in community", "Engaging the city", "Enriching the culture"].map((t) => (
+                <Box key={t} borderWidth="0" borderTopWidth="2" borderStyle="solid" borderColor="yellow.60" pt="16">
+                  <Text textStyle="body.md" fontFamily="sans" fontWeight="bold" color="text">
+                    {t}
+                  </Text>
+                </Box>
+              ))}
+            </Grid>
+          </VStack>
         </VStack>
       </SiteWrapper>
 
@@ -320,34 +355,28 @@ export default function About({ people }: { people: Person[] }) {
 
       <Rule />
       <SiteWrapper py={{ base: "48", md: "80" }}>
-        <VStack {...column} gap="32">
+        <Grid
+          maxWidth="4xl"
+          width="full"
+          gridTemplateColumns={{ base: "1fr", md: "1fr 2fr" }}
+          gap={{ base: "16", md: "32" }}
+        >
           <Heading as="h2" level="h3">
             Board of Directors
           </Heading>
-          <Grid gap="32" gridTemplateColumns={{ base: "1fr", md: "auto auto 1fr" }}>
-            <Flex flexDir="column" gap="16">
-              {officers.map((p) => (
-                <Flex key={p._id} flexDir="column">
-                  <Text className={eyebrow}>{OFFICER_LABELS[p.boardOffice!]}</Text>
-                  <Text textStyle="heading.sm">{p.name}</Text>
-                </Flex>
-              ))}
-            </Flex>
-            {members.length > 0 ? (
-              <>
-                <Divider direction={isDesktop ? "vertical" : "horizontal"} />
-                <Flex flexDir="column" gap="4">
-                  <Text className={eyebrow}>Additional Members</Text>
-                  {members.map((p) => (
-                    <Text key={p._id} textStyle="heading.sm">
-                      {p.name}
-                    </Text>
-                  ))}
-                </Flex>
-              </>
-            ) : null}
-          </Grid>
-        </VStack>
+          <Box as="ul" className={boardList}>
+            {board.map((p) => (
+              <Box as="li" key={p._id} className={boardRow}>
+                <Text as="span" textStyle="heading.xs">
+                  {p.name}
+                </Text>
+                <Text as="span" textStyle="mono.sm" color="text.subtlest" flexShrink="0">
+                  {OFFICER_LABELS[p.boardOffice!] ?? "Member"}
+                </Text>
+              </Box>
+            ))}
+          </Box>
+        </Grid>
       </SiteWrapper>
 
       <Rule />
@@ -367,18 +396,17 @@ export default function About({ people }: { people: Person[] }) {
               </ApproachItem>
               <ApproachItem heading="Place">
                 <StoryText>
-                  Events are held in various spaces around the city, in partnership with other
-                  organizations and businesses. Eventually, we also hope to have our own space
-                  that will serve as the hub for our community.
+                  We gather in homes, studios, and other spaces around the city. We&rsquo;re also working
+                  toward a home of our own, where artists can meet and make work.
                 </StoryText>
               </ApproachItem>
             </VStack>
             <VStack alignItems="stretch" gap="32">
               <ApproachItem heading="Partnerships">
                 <StoryText>
-                  We seek to partner with organizations, businesses, and individuals to host
-                  events and support the Mockingbird Arts community in Austin, by producing events
-                  together, funding our work, or lending us a space.
+                  We work with organizations, businesses, churches, and individuals to host events and
+                  support the Mockingbird Arts community in Austin. Partners can host events with us, fund
+                  our work, or lend us space.
                 </StoryText>
                 <VStack alignItems="flex-start" gap="4">
                   <Text as="p" textStyle="mono.md">
@@ -395,8 +423,8 @@ export default function About({ people }: { people: Person[] }) {
               </ApproachItem>
               <ApproachItem heading="Funding">
                 <StoryText>
-                  Mockingbird Arts is applying for 501(c)(3) status with the IRS, and is
-                  supported through donations from both individuals and organizations.
+                  Gifts from individuals and organizations pay for our work, and we&rsquo;re seeking grants
+                  to help it grow. Mockingbird Arts is applying for 501(c)(3) status with the IRS.
                 </StoryText>
               </ApproachItem>
             </VStack>

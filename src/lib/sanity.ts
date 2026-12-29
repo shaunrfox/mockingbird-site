@@ -96,6 +96,8 @@ export type ProgramCard = {
   upcomingCount: number;
   /** When it meets, such as "Mondays, 7:30pm". Optional: older documents have none. */
   rhythm?: string;
+  /** A short notice, such as a break. It takes the place of "Ask about the next one". */
+  notice?: string;
   /** The next four dates, soonest first, for the date badges on /programs. */
   next: ListEvent[];
 };
@@ -108,7 +110,7 @@ export async function getPrograms(today: string): Promise<ProgramCard[]> {
   return sanity.fetch(
     `*[_type == "program" && defined(slug.current) && status != "retired"]
       | order(name asc) {
-        _id, name, ledBy, kind, status, shortDescription, rhythm,
+        _id, name, ledBy, kind, status, shortDescription, rhythm, notice,
         "slug": slug.current,
         "heroImage": heroImage{"url": asset->url, hotspot},
         "upcomingCount": count(*[_type == "event" && program._ref == ^._id && ${NOT_ENDED}]),
@@ -487,7 +489,6 @@ export type ExhibitionCard = {
 export type ExhibitionDetail = ExhibitionCard & {
   description?: unknown[];
   venue?: { name: string; address?: string; mapUrl?: string; accessNotes?: string };
-  artists?: ArtistCard[];
   relatedEvents?: ListEvent[];
 };
 
@@ -521,7 +522,6 @@ export async function getExhibition(slug: string): Promise<ExhibitionDetail | nu
       ${EXHIBITION_CARD},
       description,
       "venue": venue->{name, address, mapUrl, accessNotes},
-      "artists": artists[]->{ ${ARTIST_CARD} },
       "relatedEvents": relatedEvents[]->{ ${LIST_FIELDS} }
     }`,
     { slug }

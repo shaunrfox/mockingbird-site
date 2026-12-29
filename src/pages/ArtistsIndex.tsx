@@ -39,8 +39,8 @@ export function ArtistsIndex({ artists, mediums, current }: Props) {
     <SiteWrapper>
       <VStack alignItems="flex-start" gap="24" py="48" width="full">
         <Box>
-          <Heading as="h1">{current ? `Artists: ${current.name}` : 'Artists'}</Heading>
-          <Text>The people who make up this community.</Text>
+          <Heading as="h1">{current ? `Artist Directory: ${current.name}` : 'Artist Directory'}</Heading>
+          <Text>Some of the people who make up this community.</Text>
         </Box>
 
         {mediums.length > 0 ? (
@@ -54,7 +54,7 @@ export function ArtistsIndex({ artists, mediums, current }: Props) {
         ) : (
           <Grid
             as="ul"
-            // Four across from 1024px. The exhibition page uses the same columns.
+            // Four across from 1024px.
             columns={{ base: 1, sm: 2, lg: 4 }}
             gap="24"
             width="full"

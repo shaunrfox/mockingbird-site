@@ -104,7 +104,7 @@ export function Partner() {
           body: 'Sponsor a program, a show, or a season. We’ll thank you by name at the event and on our website.',
         },
       ]}
-      closing="Every gift helps keep our programs free and open to all. We’re artists in community, engaging the city, and enriching the culture."
+      closing="Every gift helps keep our programs affordable or free, and open to all. We’re artists in community, engaging the city, and enriching the culture."
       contactLabel="Talk to us"
     />
   );
@@ -117,7 +117,6 @@ export function ForChurches() {
       paragraphs={[
         'Artists in many churches feel alone in their calling. Their churches often aren’t sure how to care for them, and the artists aren’t sure where to take their work.',
         'Mockingbird Arts is an independent nonprofit in Austin. It builds on more than a decade of artist gatherings at Christ Church. Our work is shaped by a Christian understanding of human flourishing, and by the pursuit of truth, goodness, and beauty. We help artists grow in character and craft, in community.',
-        'We don’t ask artists to leave their church. We want them to stay rooted where they worship, grow alongside artists from across the city, and bring what they learn back home.',
       ]}
       photo={{
         src: '/assets/for-churches-art.jpg',

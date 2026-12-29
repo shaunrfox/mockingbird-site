@@ -3,6 +3,7 @@ import { Button, Heading, Text } from '@okshaun/components';
 import { Flex, VStack } from '@styled-system/jsx';
 import { SiteWrapper } from '../components/SiteWrapper';
 import { PullQuote } from '../components/PullQuote';
+import { QUOTES } from '../lib/quotes';
 import { Logo } from '../components/Logo';
 
 type Props = {
@@ -52,7 +53,7 @@ export function NotFound({ failed = false }: Props) {
             See what’s coming up
           </Button>
         </Flex>
-        <PullQuote quote="Consider everything an experiment." cite="Corita Kent" />
+        <PullQuote {...QUOTES.kentExperiment} />
       </VStack>
     </SiteWrapper>
   );

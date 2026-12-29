@@ -39,7 +39,7 @@ interface Values {
 const FIELD_NAMES = ['full_name', 'email', 'message'] as const;
 
 /**
- * "Tell me when it meets next", on a program page. The program travels as
+ * The contact form on a program page: a question, or "tell me when it meets next". The program travels as
  * an id. The Worker looks the program up itself and emails its leaders, so
  * their addresses never reach the browser.
  */
@@ -87,7 +87,7 @@ export function InterestForm({ programId, programName }: { programId: string; pr
     const reply = readWorkerReply(
       body,
       FIELD_NAMES,
-      `Thanks. We'll let you know when ${programName} meets next.`
+      `Thanks. We got your note about ${programName}, and we'll write back.`
     );
     turnstileRef.current?.reset();
     if (reply.ok) {
@@ -117,7 +117,9 @@ export function InterestForm({ programId, programName }: { programId: string; pr
     // Turnstile ref, and refs are read only outside render.
     <form onSubmit={(e) => handleSubmit(onSubmit)(e)} aria-label={`Ask about ${programName}`}>
       <VStack alignItems="stretch" gap="16">
-        <Text as="p">Leave your name and email, and we'll let you know when it meets next.</Text>
+        <Text as="p">
+          {`Ask a question about ${programName}, or tell us you'd like to know when it meets next. We'll write back.`}
+        </Text>
 
         <VStack alignItems="stretch" gap="4">
           <Label htmlFor="interest-full_name">Your name *</Label>
