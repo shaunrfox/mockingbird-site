@@ -247,7 +247,7 @@ export default function Home({ featuredEvent = null, upcoming = [], programs = [
       </Box>
 
       {programs.length > 0 && (
-        <SiteWrapper py={{ base: "48", md: "80" }} alignItems="stretch">
+        <SiteWrapper py={{ base: "48", md: "80" }}>
           <ProgramGallery programs={programs} />
         </SiteWrapper>
       )}
@@ -260,7 +260,7 @@ export default function Home({ featuredEvent = null, upcoming = [], programs = [
         <YellowCard
           heading="Help us make room for artists"
           body="Every gift helps keep our programs affordable and open to all."
-          action={{ label: "Give", to: "/donate" }}
+          action={{ label: "Support Mockingbird Arts", to: "/donate" }}
         />
       </SiteWrapper>
     </>

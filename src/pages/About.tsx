@@ -16,6 +16,8 @@ import type { BoardOffice, Person } from "../lib/sanity";
 
 const imageWrapper = css({
   position: "relative",
+  // Keeps the photo and its yellow overlay under the sticky header.
+  isolation: "isolate",
   maxWidth: "xs",
   aspectRatio: "square",
   order: { base: "2", md: "unset" },
@@ -159,7 +161,7 @@ const missionPoint = css({
   borderWidth: "0",
   borderTopWidth: "2",
   borderStyle: "solid",
-  borderColor: { base: "yellow.60", _dark: "brand.yellow" },
+  borderColor: { base: "yellow.60/30", _dark: "brand.yellow/30" },
   pt: "16",
 });
 
@@ -319,8 +321,7 @@ export default function About({ people }: { people: Person[] }) {
             </Flex>
           </StoryRow>
 
-          <VStack alignItems="stretch" gap="32">
-            <MaryOliver wide />
+          <VStack alignItems="stretch" gap="32" py="32">
             <Text as="p" textStyle="body.lg" fontSize="24" color="text">
               A mockingbird learns by listening to the world around it. Then it practices each
               phrase and makes a song of its own. We took its name because that is what we hope
@@ -329,14 +330,15 @@ export default function About({ people }: { people: Person[] }) {
             </Text>
             <Grid gridTemplateColumns={{ base: "1fr", md: "repeat(3, minmax(0, 1fr))" }} gap={{ base: "16", md: "24" }}>
               {["Artists in community", "Engaging the city", "Enriching the culture"].map((t) => (
-                <Box key={t} borderWidth="0" borderTopWidth="2" borderStyle="solid" borderColor="yellow.60" pt="16">
-                  <Text textStyle="body.md" fontFamily="sans" fontWeight="bold" color="text">
+                <Box key={t} borderWidth="0" borderTopWidth="2" borderStyle="solid" borderColor="yellow.60" pt="8">
+                  <Text textStyle="body.lg" fontFamily="sans" fontWeight="bold" color="text">
                     {t}
                   </Text>
                 </Box>
               ))}
             </Grid>
           </VStack>
+          <MaryOliver />
         </VStack>
       </SiteWrapper>
 

@@ -58,10 +58,10 @@ function PartnerPage({
               {closing}
             </Text>
             <Flex gap="12" flexWrap="wrap">
-              <Button as={Link} to="/contact" variant="primary">
+              <Button as={Link} to="/contact" variant="primary" size="xl">
                 {contactLabel}
               </Button>
-              <Button as={Link} to="/donate" variant="hollow">
+              <Button as={Link} to="/donate" variant="hollow" size="xl">
                 Give
               </Button>
             </Flex>

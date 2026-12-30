@@ -113,7 +113,7 @@ export function EventsIndex({ upcoming, past, programs, current }: Props) {
               </Text>
               {/* A subscription beats checking back. Regenerated on every
                   deploy, same as every page here. */}
-              <Button href="/events.ics" variant="hollow" size="sm">
+              <Button href="/events.ics" size="lg">
                 Subscribe in your calendar
               </Button>
               <Text as="p" textStyle="mono.md">
@@ -160,7 +160,7 @@ export function EventsIndex({ upcoming, past, programs, current }: Props) {
                     </Box>
                   ))}
                   {upShown < upcoming.length ? (
-                    <Box pt="40">
+                    <Box pt="40" display="flex" justifyContent="center">
                       <Button size="sm" onClick={() => setUpShown(upShown + PAGE)}>
                         Show more
                       </Button>
@@ -184,20 +184,22 @@ export function EventsIndex({ upcoming, past, programs, current }: Props) {
                   ))}
                 </VStack>
                 {pastMore > 0 ? (
-                  <Box pt="40">
-                    <Button size="sm" onClick={() => setPastShown(pastShown + PAGE)}>
+                  <Box pt="40" display="flex" justifyContent="center">
+                    <Button onClick={() => setPastShown(pastShown + PAGE)}>
                       Show {pastMore} more
                     </Button>
                   </Box>
                 ) : null}
                 {/* Exhibitions are not in the main nav, so the archive is where
                     someone looking backwards will find them. */}
-                <Text as="p" pt="40" color="text.subtlest">
-                  Looking for past shows? See{' '}
-                  <Link to="/exhibitions" className={arrowLink}>
-                    exhibitions →
-                  </Link>
-                </Text>
+                <Box pt="40" display="flex" justifyContent="center">
+                  <Text as="p" color="text.subtlest">
+                    Looking for past shows? See{' '}
+                    <Link to="/exhibitions" className={arrowLink}>
+                      exhibitions →
+                    </Link>
+                  </Text>
+                </Box>
               </Box>
             ) : null}
           </VStack>

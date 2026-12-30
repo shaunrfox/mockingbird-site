@@ -87,10 +87,10 @@ export function FirstTime({ programs }: Props) {
           photoWide
           actions={
             <>
-              <Button as={Link} to="/events" variant="primary">
+              <Button as={Link} to="/events" variant="primary" size="xl">
                 See what’s coming up
               </Button>
-              <Button as={Link} to="/contact" variant="hollow">
+              <Button as={Link} to="/contact" variant="hollow" size="xl">
                 Ask us a question
               </Button>
             </>

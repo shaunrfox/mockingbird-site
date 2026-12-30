@@ -49,7 +49,7 @@ export function YellowCard({ heading, body, action }: YellowCardProps) {
             {body}
           </Text>
         </VStack>
-        <Button as={Link} to={action.to} variant="primary" iconAfter="arrow-right" flexShrink="0">
+        <Button as={Link} to={action.to} variant="primary" iconAfter="arrow-right" flexShrink="0" size="lg">
           {action.label}
         </Button>
       </Flex>

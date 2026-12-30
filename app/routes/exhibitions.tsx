@@ -20,7 +20,6 @@ export function meta() {
   ];
 }
 
-const arrowLink = cx(link({ underline: false }), css({ color: 'text' }));
 const titleLink = cx(link({ underline: false, bold: true }), css({ color: 'text' }));
 
 // The year sits in its own column beside its shows, on a phone too.
@@ -93,11 +92,6 @@ export default function Exhibitions({ loaderData }: Route.ComponentProps) {
               Shows by artists in our community.
             </Text>
           </Box>
-          <Text as="p" textStyle="mono.md">
-            <Link to="/artists" className={arrowLink}>
-              Meet the artists behind the work →
-            </Link>
-          </Text>
         </VStack>
 
         {exhibitions.length === 0 ? (

@@ -10,7 +10,8 @@ export function MaryOliver({ wide = false }: { wide?: boolean }) {
   return (
     <VStack
       maxW="4xl"
-      width={wide ? 'full' : undefined}
+      width={wide ? 'full' : 'fit'}
+      mx="auto"
       gap="12"
       px={{ base: '32', md: '48' }}
       py={{ base: '16', md: '24' }}
