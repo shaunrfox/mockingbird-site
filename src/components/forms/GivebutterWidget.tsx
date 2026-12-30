@@ -1,4 +1,4 @@
-// The Givebutter library script is loaded in index.html. This renders the
+// The Givebutter library script is loaded in app/root.tsx. This renders the
 // widget it defines; the id comes from the widget's embed code.
 const GIVEBUTTER_WIDGET_ID = "LPkWvy";
 

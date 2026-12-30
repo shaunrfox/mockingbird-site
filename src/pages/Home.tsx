@@ -1,30 +1,198 @@
-import { Box, Heading, Text } from "@okshaun/components";
+import { Link } from "react-router";
+import { Box, Button, Heading, Text } from "@okshaun/components";
+import { link } from "@styled-system/recipes";
+import { css, cx } from "@styled-system/css";
+import { Flex, Grid, VStack } from "@styled-system/jsx";
 import { SiteWrapper } from "../components/SiteWrapper";
-import { Flex, VStack } from "@styled-system/jsx";
+import { Event } from "../components/Event/Event";
+import { DateBadge } from "../components/Event/DateBadge";
+import { YellowCard } from "../components/YellowCard";
+import { MaryOliver } from "../components/MaryOliver";
+import { OffsetPhoto } from "../components/OffsetPhoto";
+import { ProgramGallery } from "../components/ProgramGallery";
+import { TexasBird } from "../components/TexasBird";
+import { eventHref, type FeaturedEvent, type HomeProgram, type ListEvent } from "../lib/sanity";
+import { eventWhen } from "../lib/event-format";
 
-export default function Home() {
+type HomeProps = {
+  featuredEvent?: FeaturedEvent | null;
+  upcoming?: ListEvent[];
+  programs?: HomeProgram[];
+};
+
+const arrowLink = cx(link({ underline: false }), css({ color: "text" }));
+
+// Photos are framed by CSS, never cropped at the source, with the "Yellow
+// offset" shadow (yellow.60 at 20%, 12px down and right, no blur).
+const offsetShadow = "[12px 12px 0 0 {colors.yellow.60/20}]";
+
+const featuredCard = css({
+  width: "full",
+  bg: "surface",
+  borderWidth: "1",
+  borderStyle: "solid",
+  borderColor: "border",
+  boxShadow: offsetShadow,
+});
+
+const featuredPhoto = css({
+  display: "block",
+  width: "full",
+  aspectRatio: "[16 / 9]",
+  objectFit: "cover",
+});
+
+const eyebrow = css({
+  textStyle: "body.md",
+  fontFamily: "sans",
+  textTransform: "uppercase",
+  fontWeight: "bold",
+  color: "text.subtlest",
+});
+
+const TAGLINE = ["Artists in community", "Engaging the city", "Enriching the culture"];
+
+// One centered line from lg up, sized to fill the page width. Below that, one phrase
+// per line and no dots.
+const tagline = css({
+  width: "full",
+  textAlign: { lg: "center" },
+  fontFamily: "heading",
+  fontWeight: "bold",
+  color: "text",
+  lineHeight: "[1.2]",
+  fontSize: { base: "[clamp(28px, 7.5vw, 44px)]", lg: "[min(3.4vw, 44px)]" },
+});
+const taglinePhrase = css({ display: { base: "block", lg: "inline" }, whiteSpace: "nowrap" });
+const taglineDot = css({ display: { base: "none", lg: "inline" }, color: { base: "yellow.60", _dark: "brand.yellow" }, mx: "[0.25em]" });
+
+// Six dates at md and up, four on a phone. The phone list ends sooner and
+// points to the calendar instead.
+const PHONE_DATES = 4;
+
+function focalPoint(img?: { hotspot?: { x: number; y: number } }) {
+  return img?.hotspot
+    ? { objectPosition: `${img.hotspot.x * 100}% ${img.hotspot.y * 100}%` }
+    : undefined;
+}
+
+/** The hero's right side when an event is featured: its image, then the date. */
+function FeaturedEventCard({ event: e }: { event: FeaturedEvent }) {
+  return (
+    <Box className={featuredCard}>
+      {e.image ? (
+        <img
+          src={`${e.image.url}?w=1200&auto=format`}
+          alt=""
+          className={featuredPhoto}
+          style={focalPoint(e.image)}
+        />
+      ) : null}
+      <Flex gap="16" alignItems="flex-start" p={{ base: "16", md: "24" }}>
+        <DateBadge date={e.date} />
+        <VStack alignItems="flex-start" gap="8" minWidth="0">
+          <Heading as="h2" level="h4">
+            {e.title}
+          </Heading>
+          <Text textStyle="mono.sm" color="text" lineHeight="tight">
+            {eventWhen(e)}
+          </Text>
+          {e.description ? (
+            <Text as="p" textStyle="body.sm" color="text.subtlest">
+              {e.description}
+            </Text>
+          ) : null}
+          <Text as="p" textStyle="mono.sm">
+            <Link to={eventHref(e)} className={arrowLink} aria-label={`View event details: ${e.title}`}>
+              View event details →
+            </Link>
+          </Text>
+        </VStack>
+      </Flex>
+    </Box>
+  );
+}
+
+export default function Home({ featuredEvent = null, upcoming = [], programs = [] }: HomeProps) {
   return (
     <>
-      <SiteWrapper gap="64" py="64">
-        <Heading as="h1" textStyle="heading.sm" maxWidth="lg">
-          Mockingbird Arts is a new nonprofit serving artists and the people of
-          Austin, through hospitality, artist formation, and cultural engagement
-          for the common good.
-        </Heading>
-        <Text textStyle="mono.lg" textTransform="uppercase" textAlign="center">
-          <Box as="span" whiteSpace="nowrap">
-            Artists in community
-          </Box>{" "}
-          •{" "}
-          <Box as="span" whiteSpace="nowrap">
-            Engaging the city
-          </Box>{" "}
-          •{" "}
-          <Box as="span" whiteSpace="nowrap">
-            Enriching the culture
+      <SiteWrapper py={{ base: "48", lg: "64" }}>
+        <Flex
+          direction={{ base: "column", lg: "row" }}
+          gap={{ base: "40", lg: "64" }}
+          alignItems={{ base: "stretch", lg: "center" }}
+          width="full"
+        >
+          <VStack flex="1" alignItems="flex-start" gap="24" minWidth="0">
+            <VStack alignItems="flex-start" gap="16">
+              <Heading as="h1">
+                Mockingbird Arts is a nonprofit serving artists and the people of Austin
+              </Heading>
+              <Text as="p" textStyle="body.lg" color="text.subtlest">
+                We do this through hospitality, artist formation, and cultural engagement for the common good.
+              </Text>
+            </VStack>
+            <Flex gap="12" flexWrap="wrap">
+              <Button as={Link} to="/events" variant="primary" size="xl">
+                Find a gathering
+              </Button>
+              <Button as={Link} to="/donate" variant="hollow" size="xl">
+                Give
+              </Button>
+            </Flex>
+            <Text as="p" textStyle="mono.md">
+              <Link to="/first-time" className={arrowLink}>
+                First time here? →
+              </Link>
+            </Text>
+          </VStack>
+          {/* The 12px shadow hangs outside the box, so the column leaves room for it. */}
+          <Box flex="[1.15]" minWidth="0" pe="12" pb="12">
+            {featuredEvent ? (
+              <FeaturedEventCard event={featuredEvent} />
+            ) : (
+              <OffsetPhoto
+                src="/assets/programs-together.jpg"
+                alt="Artists working together around a long table covered in paint and paper."
+                width={1800}
+                height={1350}
+              />
+            )}
           </Box>
-        </Text>
+        </Flex>
       </SiteWrapper>
+
+      <SiteWrapper pb={{ base: "48", lg: "64" }} alignItems="stretch">
+        <VStack alignItems="flex-start" gap="24" width="full">
+          <Heading as="h2" textStyle="mono.lg" textTransform="uppercase" color="text.subtle">
+            Coming up
+          </Heading>
+          {upcoming.length > 0 ? (
+            <Grid
+              gridTemplateColumns={{ base: "1fr", md: "repeat(2, minmax(0, 1fr))", lg: "repeat(3, minmax(0, 1fr))" }}
+              columnGap="32"
+              rowGap="24"
+              width="full"
+            >
+              {upcoming.map((e, i) => (
+                <Box key={e._id} display={i < PHONE_DATES ? "block" : { base: "none", md: "block" }}>
+                  <Event event={e} layout="mini" />
+                </Box>
+              ))}
+            </Grid>
+          ) : (
+            <Text as="p" textStyle="body.lg" color="text.subtlest">
+              No dates on the calendar right now.
+            </Text>
+          )}
+          <Text as="p" textStyle="mono.md">
+            <Link to="/events" className={arrowLink}>
+              The whole calendar →
+            </Link>
+          </Text>
+        </VStack>
+      </SiteWrapper>
+
       <Box
         bg="surface.sunken"
         borderInlineWidth="0"
@@ -32,148 +200,68 @@ export default function Home() {
         borderStyle="solid"
         borderColor="yellow.60"
       >
-        <SiteWrapper gap="56" py="96">
-          <VStack maxWidth="lg" alignItems="start" gap="16">
-            <Heading
-              textStyle="body.md"
-              fontFamily="sans"
-              textTransform="uppercase"
-              fontWeight="bold"
-              letterSpacing="1"
-            >
-              Our vision
-            </Heading>
-            <Text textStyle="heading.sm">
-              The vision of Mockingbird Arts is to guide artists into community,
-              to engage the city, and enrich the culture.
+        <SiteWrapper py={{ base: "48", md: "80" }}>
+          <VStack alignItems="flex-start" gap={{ base: "48", lg: "64" }} width="full">
+            <Text as="p" className={tagline}>
+              {TAGLINE.map((phrase, i) => (
+                <Box as="span" key={phrase} className={taglinePhrase}>
+                  {i > 0 ? (
+                    <Box as="span" className={taglineDot} aria-hidden="true">
+                      •
+                    </Box>
+                  ) : null}
+                  {phrase}
+                </Box>
+              ))}
             </Text>
-          </VStack>
-          <VStack maxWidth="lg" alignItems="start" gap="16">
-            <Heading
-              textStyle="body.md"
-              fontFamily="sans"
-              textTransform="uppercase"
-              fontWeight="bold"
-              letterSpacing="1"
+            <Grid
+              gridTemplateColumns={{ base: "1fr", md: "minmax(0, 1fr) auto" }}
+              columnGap="64"
+              rowGap="48"
+              alignItems="center"
+              width="full"
             >
-              Our mission
-            </Heading>
-            <VStack gap="16">
-              <Text textStyle="heading.sm">
-                To cultivate both the character and craft of the artists of
-                Austin, so they may become who they were meant to be.
-              </Text>
-              <Text textStyle="heading.sm">
-                To create opportunities for purposeful engagement with the arts
-                in Austin, in order to deepen our experience of truth, goodness,
-                and beauty.
-              </Text>
-              <Text textStyle="heading.sm">
-                To contribute to the flourishing of our city and its culture,
-                for the common good.
-              </Text>
-            </VStack>
+              <VStack maxWidth="[560px]" alignItems="flex-start" gap="16">
+                <Heading as="h2" className={eyebrow}>
+                  Why a mockingbird?
+                </Heading>
+                <Text as="p" textStyle="heading.sm">
+                  A mockingbird learns by listening to the world around it. Then it practices each
+                  phrase and makes a song of its own. That&rsquo;s what we help artists do.
+                </Text>
+                <Text as="p" textStyle="mono.md">
+                  <Link to="/about#our-story" className={arrowLink}>
+                    Read our story →
+                  </Link>
+                </Text>
+              </VStack>
+              <VStack alignItems={{ base: "flex-start", md: "center" }} gap="16">
+                <TexasBird />
+                <Text as="p" textStyle="body.md" fontStyle="italic" color="text.subtlest">
+                  Plus, it&rsquo;s the state bird of Texas, y&rsquo;all.
+                </Text>
+              </VStack>
+            </Grid>
           </VStack>
         </SiteWrapper>
       </Box>
-      <SiteWrapper gap="16" py="96">
-        <VStack maxWidth="4xl" alignItems="start" gap="16">
-          <Heading
-            textStyle="body.md"
-            fontFamily="sans"
-            textTransform="uppercase"
-            fontWeight="bold"
-            letterSpacing="1"
-          >
-            Our approach
-          </Heading>
-          <Flex
-            gap="32"
-            flexWrap={{ base: "wrap", md: "nowrap" }}
-            // bg={{ base: 'transparent', md: 'magenta.20' }}
-          >
-            <VStack gap="32">
-              <VStack alignItems="start">
-                <Heading level="h3">People</Heading>
-                <Text textStyle="body.lg">
-                  Austin-area artists of all disciplines are welcome to be part
-                  of our community. Our gatherings provide safe space for
-                  growth, collaboration, and respectful cultural dialogue.
-                </Text>
-              </VStack>
-              <VStack alignItems="start">
-                <Heading level="h3">Place</Heading>
-                <Text textStyle="body.lg">
-                  Events are held in various spaces around the city, in
-                  partnership with other organizations and businesses.
-                  Eventually, we also hope to have our own space that will serve
-                  as the hub for our community.
-                </Text>
-              </VStack>
-            </VStack>
-            <VStack gap="32">
-              <VStack alignItems="start">
-                <Heading level="h3">Partnerships</Heading>
-                <Text textStyle="body.lg">
-                  We seek to partner with organizations, businesses, and
-                  individuals to host events and support the Mockingbird Arts
-                  community in Austin. We think of partnerships falling into two
-                  categories:
-                </Text>
-                <Box as="ul" ms="16">
-                  <Text as="li" textStyle="body.lg">
-                    Collaborative Partners &ndash; like-minded organizations
-                    that want to produce events together.
-                  </Text>
-                  <Text as="li" textStyle="body.lg">
-                    Supporting Partners &ndash; organizations and individuals
-                    that support our work through funding or providing space for
-                    events.
-                  </Text>
-                </Box>
-              </VStack>
-              <VStack alignItems="start">
-                <Heading level="h3">Funding</Heading>
-                <Text textStyle="body.lg">
-                  Mockingbird Arts will be a 501c-3 non-profit, and will be
-                  supported through donations from both individuals and
-                  organizations.
-                </Text>
-              </VStack>
-            </VStack>
-          </Flex>
-        </VStack>
+
+      {programs.length > 0 && (
+        <SiteWrapper py={{ base: "48", md: "80" }}>
+          <ProgramGallery programs={programs} />
+        </SiteWrapper>
+      )}
+
+      <SiteWrapper pb="64">
+        <MaryOliver />
       </SiteWrapper>
-      <SiteWrapper gap="16" py="96">
-        <VStack
-          maxW="4xl"
-          gap="12"
-          px={{ base: "32", md: "48" }}
-          py={{ base: "16", md: "24" }}
-          bg="bg.accent.orange.subtlest/40"
-          alignItems={{ base: "start", md: "center" }}
-        >
-          <Text color="text.accent.orange/70" italic>
-            Instructions for living a life:
-          </Text>
-          <Flex
-            gap={{ base: "8", md: "20" }}
-            direction={{ base: "column", md: "row" }}
-          >
-            <Text textStyle="body.lg" fontFamily="sans" color="text">
-              Pay attention.
-            </Text>
-            <Text textStyle="body.lg" fontFamily="sans" color="text">
-              Be astonished.
-            </Text>
-            <Text textStyle="body.lg" fontFamily="sans" color="text">
-              Tell about it.
-            </Text>
-          </Flex>
-          <Text color="text.accent.orange/70" italic>
-            &ndash; Mary Oliver
-          </Text>
-        </VStack>
+
+      <SiteWrapper pb={{ base: "64", md: "96" }}>
+        <YellowCard
+          heading="Help us make room for artists"
+          body="Every gift helps keep our programs affordable and open to all."
+          action={{ label: "Support Mockingbird Arts", to: "/donate" }}
+        />
       </SiteWrapper>
     </>
   );

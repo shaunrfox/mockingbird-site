@@ -4,25 +4,34 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "panda codegen --watch & vite",
-    "build": "panda codegen && tsc && vite build && cp dist/index.html dist/404.html",
+    "dev": "panda codegen --watch & react-router dev",
+    "typecheck": "react-router typegen && tsc -b",
+    "build": "panda codegen && npm run typecheck && tsx scripts/build-ics.ts && react-router build && cp build/client/__spa-fallback.html build/client/404.html && node scripts/build-info.ts write",
     "panda": "panda codegen",
     "lint": "eslint .",
-    "preview": "vite preview",
-    "deploy": "npm run build"
+    "test": "node --test scripts/*.test.ts",
+    "preview": "npx --yes serve build/client",
+    "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
     "@marsidev/react-turnstile": "^1.4.0",
-    "@okshaun/components": "^1.0.1",
+    "@okshaun/components": "^5.0.1",
     "@pandacss/dev": "^1.5.1",
+    "@portabletext/react": "^8.0.1",
+    "@react-router/node": "^7.18.3",
+    "@sanity/client": "^8.5.0",
     "canvas-confetti": "^1.9.4",
+    "isbot": "^5",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-hook-form": "^7.68.0",
-    "react-router-dom": "^7.9.6"
+    "react-router": "^7.18.3",
+    "react-router-dom": "^7.18.3",
+    "yet-another-react-lightbox": "3.33.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
+    "@react-router/dev": "^7.18.3",
     "@types/canvas-confetti": "^1.9.0",
     "@types/node": "^24.10.0",
     "@types/react": "^19.2.2",
@@ -32,9 +41,17 @@
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
+    "tsx": "^4.23.13",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.46.3",
     "vite": "^7.2.2",
-    "vite-plugin-svgr": "^4.5.0"
+    "vite-plugin-svgr": "^4.5.0",
+    "wrangler": "^4.129.0"
+  },
+  "allowScripts": {
+    "esbuild@0.25.12": true,
+    "esbuild@0.28.2": true,
+    "esbuild@0.28.1": true,
+    "workerd@1.20260903.1": true
   }
 }

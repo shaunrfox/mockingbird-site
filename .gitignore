@@ -10,6 +10,7 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+build
 *.local
 
 # Editor directories and files
@@ -26,3 +27,11 @@ dist-ssr
 ## Panda
 styled-system
 styled-system-studio
+## React Router generated types
+.react-router
+
+## Generated at build time
+public/events.ics
+
+# Local state from `wrangler dev`
+.wrangler/
