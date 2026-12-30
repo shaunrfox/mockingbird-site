@@ -20,7 +20,8 @@ const footerLinks = [
   [
     { to: '/programs', label: 'Programs' },
     { to: '/events', label: 'Events' },
-    { to: '/artists', label: 'Artists' },
+    // Hidden for now. The /artists pages still work.
+    // { to: '/artists', label: 'Artists' },
     { to: '/exhibitions', label: 'Exhibitions' },
     { to: '/about', label: 'About' },
   ],
