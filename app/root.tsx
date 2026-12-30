@@ -18,8 +18,8 @@ export function meta() {
     { property: 'og:type', content: 'website' },
     { property: 'og:title', content: 'Mockingbird Arts' },
     { property: 'og:description', content: DESCRIPTION },
-    { property: 'og:image', content: 'https://mkbd.org/web-app-manifest-512x512.png' },
-    { name: 'twitter:card', content: 'summary' },
+    { property: 'og:image', content: 'https://mkbd.org/og-card.png' },
+    { name: 'twitter:card', content: 'summary_large_image' },
   ];
 }
 
