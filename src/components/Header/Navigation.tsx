@@ -14,7 +14,8 @@ type NavigationProps = {
 const navigationItems = [
   { path: '/programs', label: 'Programs' },
   { path: '/events', label: 'Events' },
-  { path: '/artists', label: 'Artists' },
+  // Hidden for now. The /artists pages still work.
+  // { path: '/artists', label: 'Artists' },
   { path: '/about', label: 'About' },
   { path: '/contact', label: 'Contact' },
 ];
