@@ -18,6 +18,8 @@ interface NewsletterFormData {
   turnstileToken: string;
 }
 
+const CONFIRM_MESSAGE = "Check your email to confirm your subscription!";
+
 type FormStatus = "idle" | "submitting" | "success" | "error";
 
 const hiddenStyle = css({
@@ -35,6 +37,7 @@ const hiddenStyle = css({
 export function NewsletterForm() {
   const [status, setStatus] = useState<FormStatus>("idle");
   const [errorMessage, setErrorMessage] = useState<string>("");
+  const [successMessage, setSuccessMessage] = useState(CONFIRM_MESSAGE);
   const turnstileRef = useRef<TurnstileInstance>(null);
 
   const {
@@ -59,6 +62,9 @@ export function NewsletterForm() {
       const result = await response.json();
 
       if (result.success) {
+        // The Worker says when the address is already subscribed. No email goes
+        // out then, so its message must be the one shown.
+        setSuccessMessage(result.message || CONFIRM_MESSAGE);
         setStatus("success");
         reset();
       } else {
@@ -84,7 +90,7 @@ export function NewsletterForm() {
   if (status === "success") {
     return (
       <VStack gap="12">
-        <Text color="text">Check your email to confirm your subscription!</Text>
+        <Text color="text">{successMessage}</Text>
         <Button variant="hollow" onClick={() => setStatus("idle")}>
           Subscribe another email
         </Button>
