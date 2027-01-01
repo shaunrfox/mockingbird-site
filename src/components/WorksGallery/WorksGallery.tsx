@@ -4,13 +4,12 @@ import Thumbnails from 'yet-another-react-lightbox/plugins/thumbnails';
 import 'yet-another-react-lightbox/styles.css';
 import 'yet-another-react-lightbox/plugins/thumbnails.css';
 import { WorkCard } from './WorkCard';
-import { css } from '@styled-system/css';
+import { css, cx } from '@styled-system/css';
 import type { ArtistWork } from '../../lib/sanity';
 
 // A masonry grid: each image keeps its own shape, so nothing is cropped.
 // CSS columns fill top to bottom, then left to right.
 const grid = css({
-  columnCount: { base: 2, md: 3 },
   columnGap: '16',
   listStyle: 'none',
   p: '0',
@@ -58,17 +57,12 @@ type Props = {
   artistName: string;
 };
 
-const cards = css({
-  display: 'grid',
-  width: 'full',
-  minWidth: '0',
-  gridTemplateColumns: { base: '1fr', md: '[repeat(2,minmax(0,1fr))]' },
-  gap: { base: '24', md: '32' },
-  listStyle: 'none',
-  p: '0',
-  m: '0',
-  '&:has(> li:only-child)': { gridTemplateColumns: '1fr', maxWidth: '[680px]' },
-});
+// Leave room to read excerpts and use the playback links on narrow screens.
+const imageColumns = css({ columnCount: { base: 2, md: 3 } });
+const mediaColumns = css({ columnCount: { base: 1, sm: 2, lg: 3 } });
+const few = css({ columnCount: 2 });
+const fewWithMedia = css({ columnCount: { base: 1, sm: 2 } });
+const single = css({ columnCount: 1, maxWidth: '[640px]' });
 
 export function WorksGallery({ works, artistName }: Props) {
   const [index, setIndex] = useState(-1);
@@ -78,6 +72,17 @@ export function WorksGallery({ works, artistName }: Props) {
   // Covers and stills link out. Only artwork belongs in the lightbox.
   const shown = works.filter((w) => (!w.kind || w.kind === 'image') && w.image);
   const mixed = shown.length !== works.length;
+
+  const columns =
+    works.length === 1
+      ? single
+      : works.length === 2
+        ? mixed
+          ? fewWithMedia
+          : few
+        : mixed
+          ? mediaColumns
+          : imageColumns;
 
   const alt = (w: ArtistWork, i: number) =>
     w.title ? `${w.title}, by ${artistName}` : `Work ${i + 1} by ${artistName}`;
@@ -100,81 +105,35 @@ export function WorksGallery({ works, artistName }: Props) {
 
   return (
     <>
-      <ul
-        className={
-          mixed
-            ? cards
-            : shown.length === 1
-              ? css({ listStyle: 'none', width: 'full', maxWidth: '[640px]', m: '0', p: '0' })
-              : grid
-        }
-      >
+      <ul className={cx(grid, columns)} aria-label="Work">
         {works.map((w) => {
           const i = shown.indexOf(w);
-          const thumbnail = i >= 0 && (
-            <button
-              type="button"
-              ref={(el) => {
-                buttons.current[i] = el;
-              }}
-              className={
-                mixed
-                  ? css({
-                      display: 'block',
-                      width: 'full',
-                      aspectRatio: '[3 / 2]',
-                      cursor: 'zoom-in',
-                      bg: 'bg.neutral',
-                      border: 'none',
-                      p: '0',
-                      overflow: 'hidden',
-                      _focusVisible: {
-                        outlineWidth: '2',
-                        outlineStyle: 'solid',
-                        outlineColor: 'border.focused',
-                        outlineOffset: '[-3px]',
-                      },
-                    })
-                  : button
-              }
-              onClick={() => {
-                opener.current = i;
-                setIndex(i);
-              }}
-            >
-              <img
-                src={`${w.image!.url}?w=${mixed ? 1200 : 800}&auto=format`}
-                alt={alt(w, i)}
-                width={w.image!.width}
-                height={w.image!.height}
-                loading="lazy"
-                className={
-                  mixed
-                    ? css({ display: 'block', width: 'full', height: 'full', objectFit: 'contain' })
-                    : image
-                }
-              />
-            </button>
-          );
-          if (mixed)
-            return (
-              <WorkCard key={w._key} work={w}>
-                {thumbnail}
-              </WorkCard>
-            );
           return (
             <li key={w._key} className={item}>
-              {thumbnail}
-              {(w.title || w.medium || w.year || w.credit) && (
-                <div className={css({ mt: '8', textStyle: 'sans.sm', color: 'text.subtlest' })}>
-                  {w.title && (
-                    <strong className={css({ color: 'text', display: 'block' })}>{w.title}</strong>
-                  )}
-                  {[w.medium, w.year, w.credit && `Photo by ${w.credit}`]
-                    .filter(Boolean)
-                    .join(', ')}
-                </div>
-              )}
+              <WorkCard work={w}>
+                {i >= 0 && (
+                  <button
+                    type="button"
+                    ref={(el) => {
+                      buttons.current[i] = el;
+                    }}
+                    className={button}
+                    onClick={() => {
+                      opener.current = i;
+                      setIndex(i);
+                    }}
+                  >
+                    <img
+                      src={`${w.image!.url}?w=1200&auto=format`}
+                      alt={alt(w, i)}
+                      width={w.image!.width}
+                      height={w.image!.height}
+                      loading="lazy"
+                      className={image}
+                    />
+                  </button>
+                )}
+              </WorkCard>
             </li>
           );
         })}

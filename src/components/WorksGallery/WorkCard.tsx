@@ -4,81 +4,67 @@ import { link } from '@styled-system/recipes';
 import type { ArtistWork } from '../../lib/sanity';
 import { webUrl, platform } from '../../lib/workRules';
 
-const card = css({
+const mediaLink = css({
+  display: 'block',
   color: 'text',
-  borderRadius: '12',
-  minWidth: '0',
-  borderWidth: '1',
-  borderStyle: 'solid',
-  borderColor: 'border',
-  overflow: 'hidden',
-  display: 'flex',
-  flexDirection: 'column',
-  _focusWithin: {
+  textDecoration: 'none',
+  borderRadius: '8',
+  _focusVisible: {
     outlineWidth: '2',
     outlineStyle: 'solid',
     outlineColor: 'border.focused',
-    outlineOffset: '4',
+    outlineOffset: '2',
   },
-});
-
-const stage = css({
-  display: 'grid',
-  position: 'relative',
-  placeItems: 'center',
-  width: 'full',
-  aspectRatio: '[3 / 2]',
-  bg: 'bg.neutral',
-  overflow: 'hidden',
-});
-const mediaLink = css({
-  display: 'flex',
-  flexDirection: 'column',
-  color: 'text',
-  textDecoration: 'none',
-  flex: '1',
   '& svg': { transitionProperty: 'transform', transitionDuration: 'fast' },
-  _hover: { '& svg': { transform: 'scale(1.1)' }, '& small': { textDecorationThickness: '2px' } },
-});
-const title = css({ fontSize: '24', lineHeight: 'tight' });
-const action = css({
-  textStyle: 'sans.sm',
-  color: 'text',
-  textUnderlineOffset: '[4px]',
-  textDecoration: 'underline',
+  _hover: { '& svg': { transform: 'scale(1.1)' }, '& span': { textDecorationThickness: '2px' } },
 });
 
-function Preview({ work: w }: { work: ArtistWork }) {
+function Preview({ work }: { work: ArtistWork }) {
+  const image = work.image;
   return (
-    <div className={stage} aria-hidden>
-      {w.image?.url ? (
+    <div
+      className={css({
+        position: 'relative',
+        display: 'grid',
+        placeItems: 'center',
+        borderRadius: '8',
+        overflow: 'hidden',
+      })}
+      aria-hidden
+    >
+      {image?.url ? (
         <img
-          src={`${w.image.url}?w=1200&auto=format`}
+          src={`${image.url}?w=1200&auto=format`}
+          width={image.width}
+          height={image.height}
           alt=""
           loading="lazy"
-          className={css({
-            position: 'absolute',
-            inset: '0',
-            width: 'full',
-            height: 'full',
-            objectFit: 'cover',
-          })}
+          className={css({ display: 'block', width: 'full', height: 'auto' })}
         />
       ) : (
         <div
           className={css({
-            position: 'absolute',
-            width: '[54%]',
-            aspectRatio: '[1]',
-            borderRadius: '[50%]',
-            background: '[repeating-radial-gradient(circle,#292931 0 3px,#393940 3px 4px)]',
+            width: 'full',
+            aspectRatio: '[2 / 1]',
+            bg: 'bg.neutral',
+            display: 'grid',
+            placeItems: 'center',
           })}
-        />
+        >
+          <div
+            className={css({
+              width: '[42%]',
+              aspectRatio: '[1]',
+              borderRadius: '[50%]',
+              background: '[repeating-radial-gradient(circle,#292931 0 3px,#393940 3px 4px)]',
+            })}
+          />
+        </div>
       )}
       <svg
-        className={css({ position: 'relative', boxShadow: 'elevated', borderRadius: '[50%]' })}
-        width="56"
-        height="56"
+        className={css({ position: 'absolute', boxShadow: 'elevated', borderRadius: '[50%]' })}
+        width="44"
+        height="44"
         viewBox="0 0 56 56"
       >
         <circle cx="28" cy="28" r="28" fill="var(--oks-colors-brand-yellow)" />
@@ -92,10 +78,7 @@ export function WorkCard({ work: w, children }: { work: ArtistWork; children?: R
   const kind = w.kind ?? 'image';
   const writing = kind === 'writing';
   const playable = kind === 'music' || kind === 'video';
-  const long = writing && (w.excerpt!.length > 220 || w.excerpt!.split('\n').length > 7);
-  const type = { image: 'Image', music: 'Music', video: 'Video', writing: 'Writing' }[kind];
   const details = [
-    type,
     kind === 'image' && w.medium,
     kind === 'video' && w.role,
     !writing && w.year,
@@ -104,79 +87,68 @@ export function WorkCard({ work: w, children }: { work: ArtistWork; children?: R
   ]
     .filter(Boolean)
     .join(' · ');
-  const caption = (
-    <div
-      className={css({
-        display: 'flex',
-        flexDirection: { base: 'column', lg: 'row' },
-        alignItems: { base: 'flex-start', lg: 'center' },
-        flexWrap: 'wrap',
-        justifyContent: 'space-between',
-        p: '20',
-        gap: '12',
-      })}
-    >
-      <div>
-        <p className={css({ textStyle: 'sans.sm', color: 'text.subtlest', mb: '4' })}>{details}</p>
-        {w.title && <h3 className={title}>{w.title}</h3>}
-      </div>
+  const caption = (w.title || details) && (
+    <div className={css({ mt: '8', pb: '4', textStyle: 'sans.sm', color: 'text.subtlest' })}>
+      {w.title && <h3 className={css({ fontSize: '20', mb: '2' })}>{w.title}</h3>}
+      {details}
       {playable && (
-        <small className={action}>
-          {kind === 'music' ? 'Listen' : 'Watch'} on {platform(kind, w.url!)} ↗
-        </small>
+        <>
+          {details && ' · '}
+          <span
+            className={css({
+              color: 'text',
+              textDecoration: 'underline',
+              textUnderlineOffset: '[3px]',
+            })}
+          >
+            {kind === 'music' ? 'Listen' : 'Watch'} on {platform(kind, w.url!)} ↗
+          </span>
+        </>
       )}
       {writing && w.url && webUrl(w.url) && (
-        <a
-          className={link()}
-          href={w.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Read more of ${w.title}`}
-        >
-          Read more ↗
-        </a>
+        <>
+          {details && ' · '}
+          <a
+            className={link()}
+            href={w.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Read more of ${w.title}`}
+          >
+            Read more ↗
+          </a>
+        </>
       )}
     </div>
   );
+
+  if (playable)
+    return (
+      <a className={mediaLink} href={w.url} target="_blank" rel="noopener noreferrer">
+        <Preview work={w} />
+        {caption}
+      </a>
+    );
   return (
-    <li className={card} style={long ? { gridColumn: '1 / -1' } : undefined}>
-      {playable ? (
-        <a className={mediaLink} href={w.url} target="_blank" rel="noopener noreferrer">
-          <Preview work={w} />
-          {caption}
-        </a>
+    <>
+      {writing ? (
+        <p
+          className={css({
+            whiteSpace: 'pre-wrap',
+            textStyle: 'body.lg',
+            color: 'text',
+            p: { base: '24', lg: '32' },
+            borderRadius: '8',
+            background:
+              '[color-mix(in srgb,var(--oks-colors-brand-yellow) 13%,var(--oks-colors-surface))]',
+          })}
+        >
+          {w.excerpt}
+        </p>
       ) : (
-        <>
-          {writing ? (
-            <div
-              className={css({
-                display: 'grid',
-                placeItems: 'center',
-                flexGrow: '1',
-                width: 'full',
-                p: { base: '24', md: '32' },
-                background:
-                  '[color-mix(in srgb,var(--oks-colors-brand-yellow) 13%,var(--oks-colors-surface))]',
-              })}
-              style={long ? undefined : { aspectRatio: '3 / 2' }}
-            >
-              <p
-                className={css({
-                  whiteSpace: 'pre-wrap',
-                  textStyle: 'body.lg',
-                  maxWidth: '[60ch]',
-                  color: 'text',
-                })}
-              >
-                {w.excerpt}
-              </p>
-            </div>
-          ) : (
-            children
-          )}
-          {caption}
-        </>
+        children
       )}
-    </li>
+      {caption}
+    </>
   );
 }

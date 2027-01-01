@@ -135,8 +135,8 @@ function Photo({ name, title, optional }: { name: string; title: string; optiona
       <label htmlFor={name}>{title}</label>
       {portrait && (
         <p id="photo-description">
-          Choose a photo that clearly shows your face and some of your work, in your studio or at a
-          show.
+          Upload a photo of yourself, preferably in your studio, creative space, or alongside your
+          work. A simple headshot is fine too.
         </p>
       )}
       <input

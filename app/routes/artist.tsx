@@ -47,7 +47,7 @@ export default function Artist({ loaderData }: Route.ComponentProps) {
   const works = artist.works?.filter(visibleWork) ?? [];
 
   return (
-    <SiteWrapper maxWidth="6xl">
+    <SiteWrapper>
       <VStack
         className={css({ overflowWrap: 'anywhere' })}
         alignItems="flex-start"
@@ -60,6 +60,7 @@ export default function Artist({ loaderData }: Route.ComponentProps) {
         </Link>
         <Grid
           width="full"
+          maxWidth="6xl"
           gridTemplateColumns={{
             base: '1fr',
             md: artist.headshot ? '[minmax(0,2fr) minmax(0,3fr)]' : '1fr',
