@@ -1,0 +1,16 @@
+/* Keep navigation clear of the work on phones, between the counter and the toolbar. */
+@media (max-width: 767px) {
+  .artist-viewer .yarl__navigation_prev,
+  .artist-viewer .yarl__navigation_next {
+    top: 32px;
+    padding: 8px 6px;
+  }
+
+  .artist-viewer .yarl__navigation_prev {
+    left: calc(50% - 56px);
+  }
+
+  .artist-viewer .yarl__navigation_next {
+    right: calc(50% - 36px);
+  }
+}
