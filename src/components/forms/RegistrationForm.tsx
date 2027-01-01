@@ -1,3 +1,4 @@
+import { turnstileKey as TURNSTILE_SITE_KEY } from '../../lib/turnstile';
 import { useRef, useState } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile';
@@ -17,8 +18,6 @@ const WORKER_URL = import.meta.env.PROD
   ? 'https://mockingbird-worker.shaunrfox.workers.dev'
   : 'http://localhost:8787';
 
-const TURNSTILE_SITE_KEY =
-  import.meta.env.VITE_TURNSTILE_SITE_KEY || '1x00000000000000000000AA';
 
 const hiddenStyle = css({
   position: 'absolute',

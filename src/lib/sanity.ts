@@ -360,6 +360,12 @@ export function signupsOpen(e: EventDetail): boolean {
 export type ArtistLink = { _key: string; label: string; url: string };
 
 export type ArtistWork = {
+  kind?: import('./workRules').Kind;
+  year?: number;
+  url?: string;
+  role?: string;
+  publication?: string;
+  excerpt?: string;
   _key: string;
   title?: string;
   medium?: string;
@@ -433,6 +439,11 @@ export async function getArtists(): Promise<ArtistCard[]> {
   return rows.map(normalizeArtist);
 }
 
+export async function getIntakeMediums(): Promise<{ _id: string; name: string }[]> {
+  return sanity.fetch(`*[_type == "medium" && defined(name) && defined(slug.current)]
+    | order(order asc, name asc){_id, name}`);
+}
+
 /**
  * Every medium, in the order set in the studio. Before the migration there
  * are no medium documents, so the list comes from the artists' strings, A to Z.
@@ -458,7 +469,7 @@ export async function getArtist(slug: string): Promise<ArtistDetail | null> {
       bio,
       links,
       works[]{
-        _key, title, medium, credit,
+        _key, kind, title, medium, credit, year, role, url, publication, excerpt,
         "image": image{
           "url": asset->url,
           "width": asset->metadata.dimensions.width,

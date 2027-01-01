@@ -1,3 +1,4 @@
+import { mediumHref } from '../lib/artist';
 import { Link } from 'react-router';
 import { Box, Heading, Text } from '@okshaun/components';
 import { css, cx } from '@styled-system/css';
@@ -10,8 +11,6 @@ import { PullQuote } from '../components/PullQuote';
 import type { ArtistCard as ArtistCardData, Medium } from '../lib/sanity';
 
 const arrowLink = cx(link({ underline: false }), css({ color: 'text' }));
-
-export const mediumHref = (m: Medium) => `/artists/medium/${m.slug}`;
 
 type Props = {
   artists: ArtistCardData[];

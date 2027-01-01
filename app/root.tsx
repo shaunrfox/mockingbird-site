@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Links, Meta, Outlet, Scripts, ScrollRestoration } from 'react-router';
+import { Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation } from 'react-router';
 import { ThemeProvider, IconProvider } from '@okshaun/components';
 import sprite from '../src/assets/logos-sprite.svg?raw';
 import spriteUrl from '@okshaun/components/sprite.svg';
@@ -24,15 +24,20 @@ export function meta() {
 }
 
 export function Layout({ children }: { children: ReactNode }) {
+  const joining = /^\/artists\/join\/?$/.test(useLocation().pathname);
   return (
     <html lang="en">
       <head>
         <meta charSet="UTF-8" />
+        {/* Remove the fragment before scripts or browser analytics can see the URL. */}
+        {joining && <script dangerouslySetInnerHTML={{ __html:
+          `if(location.hash){window.artistInvite=location.hash.slice(1);history.replaceState(history.state,"",location.pathname)}`
+        }} />}
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="stylesheet" href="https://use.typekit.net/gsh7kwc.css" />
         {/* Defines <givebutter-widget>, used on /donate. */}
-        <script async src="https://widgets.givebutter.com/latest.umd.cjs?acct=PSYXuqtDp9LtxC5I&p=other" />
+        {!joining && <script async src="https://widgets.givebutter.com/latest.umd.cjs?acct=PSYXuqtDp9LtxC5I&p=other" />}
         <Meta />
         <Links />
       </head>
@@ -48,11 +53,11 @@ export function Layout({ children }: { children: ReactNode }) {
         <ScrollRestoration />
         <Scripts />
         {/* Cloudflare Web Analytics */}
-        <script
+        {!joining && <script
           type="module"
           src="https://static.cloudflareinsights.com/beacon.min.js"
           data-cf-beacon='{"token": "5fcdb2a62e2f43fb966d37eef8876118"}'
-        />
+        />}
       </body>
     </html>
   );

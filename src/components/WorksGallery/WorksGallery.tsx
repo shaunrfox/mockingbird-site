@@ -86,7 +86,7 @@ export function WorksGallery({ works, artistName }: Props) {
 
   return (
     <>
-      <ul className={grid}>
+      <ul className={shown.length === 1 ? css({ listStyle: 'none', width: 'full', maxWidth: '[640px]', m: '0', p: '0' }) : grid}>
         {shown.map((w, i) => (
           <li key={w._key} className={item}>
             <button
@@ -109,6 +109,12 @@ export function WorksGallery({ works, artistName }: Props) {
                 className={image}
               />
             </button>
+            {(w.title || w.medium || w.year || w.credit) && (
+              <div className={css({ mt: '8', textStyle: 'sans.sm', color: 'text.subtlest' })}>
+                {w.title && <strong className={css({ color: 'text', display: 'block' })}>{w.title}</strong>}
+                {[w.medium, w.year, w.credit && `Photo by ${w.credit}`].filter(Boolean).join(', ')}
+              </div>
+            )}
           </li>
         ))}
       </ul>

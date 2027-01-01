@@ -6,8 +6,9 @@ import { css } from '@styled-system/css';
 import { SiteWrapper } from '../../src/components/SiteWrapper';
 import { RichText } from '../../src/components/RichText';
 import { TagList } from '../../src/components/Tag/Tag';
+import { MediaWorks } from '../../src/components/WorksGallery/MediaWorks';
 import { WorksGallery } from '../../src/components/WorksGallery/WorksGallery';
-import { mediumHref } from '../../src/pages/ArtistsIndex';
+import { mediumHref, visibleWork } from '../../src/lib/artist';
 import { getArtist } from '../../src/lib/sanity';
 import type { Route } from './+types/artist';
 
@@ -49,11 +50,15 @@ const headshot = css({
  */
 export default function Artist({ loaderData }: Route.ComponentProps) {
   const { artist } = loaderData;
-  const works = artist.works?.filter((w) => w.image) ?? [];
+  const works = artist.works?.filter(visibleWork) ?? [];
+  const images = works.filter(w => !w.kind || w.kind === 'image');
+
+  const media = works.filter(w => w.kind === 'music' || w.kind === 'video');
+  const writing = works.filter(w => w.kind === 'writing');
 
   return (
     <SiteWrapper>
-      <VStack alignItems="flex-start" gap="48" py="48" width="full">
+      <VStack className={css({ overflowWrap: 'anywhere' })} alignItems="flex-start" gap="48" py="48" width="full">
         <VStack alignItems="flex-start" gap="4">
           <Link to="/artists" className={`${eyebrow} ${link({ underline: false })}`}>
             Artists
@@ -117,7 +122,18 @@ export default function Artist({ loaderData }: Route.ComponentProps) {
           <VStack alignItems="flex-start" gap="24" width="full">
             <Divider direction="horizontal" />
             <Heading>Work</Heading>
-            <WorksGallery works={works} artistName={artist.name} />
+            <MediaWorks works={media} />
+            {images.length === 1 && writing.length === 1 ? (
+              <Grid width="full" gridTemplateColumns={{ base: '1fr', md: '[repeat(2,minmax(0,1fr))]' }} gap="40">
+                <WorksGallery works={images} artistName={artist.name} />
+                <MediaWorks works={writing} />
+              </Grid>
+            ) : (
+              <>
+                {images.length > 0 && <WorksGallery works={images} artistName={artist.name} />}
+                <MediaWorks works={writing} />
+              </>
+            )}
           </VStack>
         ) : null}
       </VStack>
