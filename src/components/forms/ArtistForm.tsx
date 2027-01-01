@@ -24,9 +24,20 @@ const group = css({
   width: 'full',
   '& fieldset': { border: 'none', p: '0', m: '0', minWidth: '0' },
   '& legend': { p: '0' },
-  '& input[type=checkbox]': { width: '16', height: '16', flexShrink: '0', m: '0', cursor: 'pointer' },
+  '& input[type=checkbox]': {
+    width: '16',
+    height: '16',
+    flexShrink: '0',
+    m: '0',
+    cursor: 'pointer',
+  },
 });
-const section = css({ borderTopWidth: '1', borderTopStyle: 'solid', borderColor: 'border', pt: '24' });
+const section = css({
+  borderTopWidth: '1',
+  borderTopStyle: 'solid',
+  borderColor: 'border',
+  pt: '24',
+});
 const secondary = css({
   textStyle: 'sans.md',
   color: 'text',
@@ -118,17 +129,31 @@ function Field({
 }
 
 function Photo({ name, title, optional }: { name: string; title: string; optional?: boolean }) {
+  const portrait = name === 'headshot';
   return (
-    <label className={label}>
-      {title}
+    <div className={label}>
+      <label htmlFor={name}>{title}</label>
+      {portrait && (
+        <p id="photo-description">
+          Choose a photo that clearly shows your face and some of your work, in your studio or at a
+          show.
+        </p>
+      )}
       <input
+        id={name}
         className={control}
         type="file"
         name={name}
+        aria-describedby={portrait ? 'photo-description photo-limit' : undefined}
         required={!optional}
         accept="image/jpeg,image/png,image/webp"
       />
-    </label>
+      {portrait && (
+        <Text as="span" id="photo-limit" size="14" color="text.subtlest">
+          One JPEG, PNG or WebP up to 5 MB and 24 megapixels.
+        </Text>
+      )}
+    </div>
   );
 }
 
@@ -167,77 +192,116 @@ function Writing({
 function Piece({ id, number, remove }: { id: string; number: number; remove: () => void }) {
   const [kind, setKind] = useState<Kind>('image');
   return (
-    <fieldset className={group}>
-      <legend className={css({ mb: '12', textStyle: 'sans.lg', color: 'text', fontWeight: 'bold' })}>
-        Piece {number}
-      </legend>
-      <label className={label}>
-        Work type
-        <select
-          className={control}
-          name={id + 'kind'}
-          id={id}
-          value={kind}
-          onChange={(e) => setKind(e.target.value as Kind)}
+    <div
+      className={css({
+        minWidth: '0',
+        borderWidth: '1',
+        borderStyle: 'solid',
+        borderColor: 'border',
+        borderRadius: '12',
+        overflow: 'hidden',
+      })}
+    >
+      <Flex
+        alignItems="center"
+        justifyContent="space-between"
+        bg="bg.neutral"
+        px={{ base: '16', sm: '24' }}
+        py="6"
+      >
+        <h3 id={id + 'label'} className={css({ fontSize: '20' })}>
+          Piece {number}
+        </h3>
+        <button
+          className={secondary}
+          type="button"
+          onClick={remove}
+          aria-label={'Remove piece ' + number}
         >
-          <option value="image">Image</option>
-          <option value="music">Music</option>
-          <option value="video">Video</option>
-          <option value="writing">Writing</option>
-        </select>
-      </label>
-      <Field
-        name={id + 'title'}
-        title={kind === 'image' ? 'Title (optional)' : 'Title'}
-        max={160}
-        optional={kind === 'image'}
-      />
-      <div className={group} key={kind}>
-        {kind !== 'writing' && (
-          <Photo
-            name={id + 'file'}
-            optional={kind === 'music'}
-            title={
-              kind === 'music' ? 'Cover image (optional)' : kind === 'video' ? 'Video still' : 'Image'
-            }
-          />
-        )}
-        {kind === 'image' && (
-          <>
-            <Field name={id + 'medium'} title="Materials (optional)" max={160} optional />
-            <Field name={id + 'credit'} title="Photo credit (optional)" max={120} optional />
-          </>
-        )}
-        {kind === 'writing' && (
-          <>
-            <Writing name={id + 'excerpt'} title="Poem or excerpt" max={4000} words={200} />
-            <Field name={id + 'publication'} title="Published in (optional)" max={160} optional />
-          </>
-        )}
-        {kind !== 'image' && (
-          <Field
-            name={id + 'url'}
-            type="url"
-            max={2048}
-            optional={kind === 'writing'}
-            title={
-              kind === 'music'
-                ? 'Bandcamp, Spotify, SoundCloud or YouTube link'
-                : kind === 'video'
-                  ? 'YouTube or Vimeo link'
-                  : 'Publication link (optional)'
-            }
-          />
-        )}
-        {kind === 'video' && (
-          <Field name={id + 'role'} title="Your role (optional)" max={100} optional />
-        )}
-        {kind !== 'writing' && <Field name={id + 'year'} title="Year (optional)" max={4} optional />}
+          Remove
+        </button>
+      </Flex>
+      <div className={css({ p: { base: '16', sm: '24' } })}>
+        <fieldset className={group} aria-labelledby={id + 'label'}>
+          <Grid gridTemplateColumns={{ base: '1fr', sm: '[minmax(0,1fr) minmax(0,2fr)]' }} gap="16">
+            <label className={label}>
+              Work type
+              <select
+                className={control}
+                name={id + 'kind'}
+                id={id}
+                value={kind}
+                onChange={(e) => setKind(e.target.value as Kind)}
+              >
+                <option value="image">Image</option>
+                <option value="music">Music</option>
+                <option value="video">Video</option>
+                <option value="writing">Writing</option>
+              </select>
+            </label>
+            <Field
+              name={id + 'title'}
+              title={kind === 'image' ? 'Title (optional)' : 'Title'}
+              max={160}
+              optional={kind === 'image'}
+            />
+          </Grid>
+          <div className={group} key={kind}>
+            {kind !== 'writing' && (
+              <Photo
+                name={id + 'file'}
+                optional={kind === 'music'}
+                title={
+                  kind === 'music'
+                    ? 'Cover image (optional)'
+                    : kind === 'video'
+                      ? 'Video still'
+                      : 'Image'
+                }
+              />
+            )}
+            {kind === 'image' && (
+              <>
+                <Field name={id + 'medium'} title="Materials (optional)" max={160} optional />
+                <Field name={id + 'credit'} title="Photo credit (optional)" max={120} optional />
+              </>
+            )}
+            {kind === 'writing' && (
+              <>
+                <Writing name={id + 'excerpt'} title="Poem or excerpt" max={4000} words={200} />
+                <Field
+                  name={id + 'publication'}
+                  title="Published in (optional)"
+                  max={160}
+                  optional
+                />
+              </>
+            )}
+            {kind !== 'image' && (
+              <Field
+                name={id + 'url'}
+                type="url"
+                max={2048}
+                optional={kind === 'writing'}
+                title={
+                  kind === 'music'
+                    ? 'Bandcamp, Spotify, SoundCloud or YouTube link'
+                    : kind === 'video'
+                      ? 'YouTube or Vimeo link'
+                      : 'Publication link (optional)'
+                }
+              />
+            )}
+            {kind === 'video' && (
+              <Field name={id + 'role'} title="Your role (optional)" max={100} optional />
+            )}
+            {kind !== 'writing' && (
+              <Field name={id + 'year'} title="Year (optional)" max={4} optional />
+            )}
+          </div>
+        </fieldset>
       </div>
-      <button className={secondary} type="button" onClick={remove}>
-        Remove piece {number}
-      </button>
-    </fieldset>
+    </div>
   );
 }
 
@@ -274,7 +338,10 @@ export function ArtistForm({ invite, mediums }: Props) {
     function attach(name: string, key: string) {
       const file = data.get(name);
       if (!(file instanceof File) || !file.size) return false;
-      if (file.size > 5 * 1024 ** 2 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
+      if (
+        file.size > 5 * 1024 ** 2 ||
+        !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)
+      )
         throw new Error('Choose a JPEG, PNG or WebP up to 5 MB per image.');
       size += file.size;
       body.append(key, file, 'image');
@@ -357,8 +424,8 @@ export function ArtistForm({ invite, mediums }: Props) {
       <div tabIndex={-1} id="thanks" role="status">
         <Heading>Thank you!</Heading>
         <Text>
-          Katie will review your profile before it goes live. Reply to your confirmation email with any
-          changes.
+          Katie will review your profile before it goes live. Reply to your confirmation email with
+          any changes.
         </Text>
       </div>
     );
@@ -366,8 +433,8 @@ export function ArtistForm({ invite, mediums }: Props) {
   return (
     <>
       <Text>
-        Tell us about yourself and share up to six pieces of work. Katie will review your profile before
-        it appears in the artist directory.
+        Tell us about yourself and share up to six pieces of work. Katie will review your profile
+        before it appears in the artist directory.
       </Text>
       <form
         className={group}
@@ -387,7 +454,15 @@ export function ArtistForm({ invite, mediums }: Props) {
             onChange={() => setMediumError(false)}
           >
             <legend className={label}>Mediums · Choose all that apply</legend>
-            <Flex flexWrap="wrap" columnGap="20" mt="8">
+            <Grid
+              gridTemplateColumns={{
+                base: '[repeat(auto-fit,minmax(140px,1fr))]',
+                md: '[repeat(4,minmax(0,1fr))]',
+              }}
+              columnGap="12"
+              rowGap="4"
+              mt="8"
+            >
               {mediums.map((m, i) => (
                 <label key={m._id} className={check}>
                   <input
@@ -399,7 +474,7 @@ export function ArtistForm({ invite, mediums }: Props) {
                   {m.name}
                 </label>
               ))}
-            </Flex>
+            </Grid>
             {mediumError && (
               <Text id="medium-error" role="alert" color="text.danger">
                 Choose at least one medium.
@@ -407,10 +482,6 @@ export function ArtistForm({ invite, mediums }: Props) {
             )}
           </fieldset>
           <Photo name="headshot" title="Your photo" />
-          <Text>
-            Use JPEG, PNG or WebP files up to 24 megapixels and 5 MB each, 15 MB total. When you submit,
-            each image gets a public URL, even before approval. Anyone with that URL can see it.
-          </Text>
           <div className={section}>
             <Heading as="h2" level="h3">
               Links
@@ -454,9 +525,13 @@ export function ArtistForm({ invite, mediums }: Props) {
               Work
             </Heading>
             <Text>
-              Optional · Share images, music, video or writing. For music and video, link to a hosted
-              piece.
+              Optional · Share images, music, video or writing. For music and video, link to a
+              hosted piece.
             </Text>
+            <p className={css({ mt: '8', textStyle: 'sans.sm', color: 'text.subtlest' })}>
+              JPEG, PNG or WebP up to 5 MB and 24 megapixels per image. The 15 MB total includes
+              your photo.
+            </p>
           </div>
           {works.map((id, i) => (
             <Piece
