@@ -36,7 +36,7 @@ export default function Submit({ loaderData: { mediums } }: Route.ComponentProps
       {invite === undefined ? (
         <Text>Loading the artist form…</Text>
       ) : legacy && !invite ? (
-        <Navigate to="/artists/submit" replace />
+        <Navigate to="/artists/new" replace />
       ) : invite && !/^[a-zA-Z0-9_-]{32,128}$/.test(invite) ? (
         <Text>This invitation is incomplete. Reopen the full link or <Link to="/contact">contact us</Link>.</Text>
       ) : !mediums.length || !turnstileKey ? (

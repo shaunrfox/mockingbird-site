@@ -1,2 +1,4 @@
 /team /about 301
 /pledge /donate 301
+/artists/submit /artists/new 301
+/artists/submit/ /artists/new 301

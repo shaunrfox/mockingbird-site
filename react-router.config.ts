@@ -38,7 +38,7 @@ export default {
       '/programs',
       '/events',
       '/artists',
-      '/artists/submit',
+      '/artists/new',
       '/artists/join',
       '/exhibitions',
       '/donate',

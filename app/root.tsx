@@ -24,7 +24,7 @@ export function meta() {
 }
 
 export function Layout({ children }: { children: ReactNode }) {
-  const joining = /^\/artists\/(?:join|submit)\/?$/.test(useLocation().pathname);
+  const joining = /^\/artists\/(?:join|new)\/?$/.test(useLocation().pathname);
   return (
     <html lang="en">
       <head>
