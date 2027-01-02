@@ -19,6 +19,6 @@ export function artistReply(status: number, body: unknown): Notice | undefined {
     return unconfirmed;
   if (status === 409) return { title: 'Please contact us', message: body.message };
   if (status === 503) return { ...unconfirmed, message: body.message };
-  if ([400, 403, 413].includes(status)) return { title: 'Profile not sent', message: body.message };
+  if ([400, 403, 413, 429].includes(status)) return { title: 'Profile not sent', message: body.message };
   return unconfirmed;
 }

@@ -42,7 +42,7 @@ test('only a confirmed intake shows the profile receipt', () => {
 
 test('distinguish rejection, uncertain delivery and conflict on a retry', () => {
   const body = { success: false, message: 'Next action' };
-  for (const status of [400, 403, 413])
+  for (const status of [400, 403, 413, 429])
     assert.deepEqual(artistReply(status, body), {
       title: 'Profile not sent',
       message: body.message,

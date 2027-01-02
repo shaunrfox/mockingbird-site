@@ -386,6 +386,22 @@ function Piece({ id, number, remove }: { id: string; number: number; remove: () 
   );
 }
 
+async function startSession(key: string) {
+  try {
+    const response = await fetch(worker + '/artists/start', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': key },
+      signal: AbortSignal.timeout(10000),
+      referrerPolicy: 'no-referrer',
+      redirect: 'error',
+    });
+    if (response.ok) return await response.text();
+  } catch {
+    // A temporary network error while opening the form can be retried on Send.
+  }
+  return '';
+}
+
 type Props = { invite: string; mediums: { _id: string; name: string }[] };
 
 export function ArtistForm({ invite, mediums }: Props) {
@@ -403,7 +419,21 @@ export function ArtistForm({ invite, mediums }: Props) {
   const checks = useRef(new Map<string, Promise<void>>());
   const [notice, setNotice] = useState<Notice>();
   const requestId = useRef('');
-  const pending = useRef<FormData | null>(null);
+  const session = useRef<{ started: number; stamp: Promise<string> } | null>(null);
+  const pending = useRef<{ body: FormData; stamp: string } | null>(null);
+
+  function getSession() {
+    requestId.current ||= crypto.randomUUID();
+    if (!session.current || Date.now() - session.current.started > 23 * 3600_000) {
+      session.current = { started: Date.now(), stamp: startSession(requestId.current) };
+    }
+    return session.current.stamp;
+  }
+
+  useEffect(() => {
+    void getSession();
+  }, []);
+
   const busy = status === 'checking' || status === 'verifying' || status === 'sending';
 
   function focus(id: string) {
@@ -539,22 +569,38 @@ export function ArtistForm({ invite, mediums }: Props) {
       return;
     }
     setShowSummary(false);
+    setStatus('checking');
+    let stamp = await getSession();
+    if (!stamp) {
+      session.current = null;
+      stamp = await getSession();
+    }
+    if (!form.isConnected) return;
+    if (!stamp) {
+      session.current = null;
+      setStatus('idle');
+      setNotice({
+        title: 'Profile not sent',
+        message: 'We couldn’t connect to verify the form. Your entries are here. Try again shortly.',
+      });
+      return;
+    }
     const body = new FormData();
+    body.set('company', data.get('company') ?? '');
     for (const [key, file] of images) body.append(key, file, 'image');
     body.append('profile', JSON.stringify(profile));
     // Get a fresh, single-use token only after the artist presses Send.
     setReceipt({ name: profile.name, email: profile.email });
-    pending.current = body;
+    pending.current = { body, stamp };
     setStatus('verifying');
   }
 
   async function send(token: string) {
-    const body = pending.current;
-    if (!body) return;
+    if (!pending.current) return;
+    const { body, stamp } = pending.current;
     pending.current = null;
     setStatus('sending');
     try {
-      requestId.current ||= crypto.randomUUID();
       const endpoint = invite ? '/artists/join' : '/artists/submit';
       const response = await fetch(worker + endpoint, {
         method: 'POST',
@@ -562,6 +608,7 @@ export function ArtistForm({ invite, mediums }: Props) {
         headers: {
           ...(invite ? { Authorization: 'Bearer ' + invite } : {}),
           'X-Turnstile': token,
+          'X-Artist-Start': stamp,
           'Idempotency-Key': requestId.current,
         },
         body,
@@ -710,6 +757,16 @@ export function ArtistForm({ invite, mediums }: Props) {
           <Text size="14" color="text.subtlest">
             Fields are required unless marked optional.
           </Text>
+          <div
+            aria-hidden="true"
+            inert
+            className={css({ position: 'absolute', width: '0', height: '0', overflow: 'hidden', clipPath: 'inset(50%)' })}
+          >
+            <label>
+              Leave this field empty
+              <input name="company" type="text" tabIndex={-1} autoComplete="off" />
+            </label>
+          </div>
           <fieldset inert={busy} aria-busy={busy} className={group}>
             <Grid gridTemplateColumns={two} gap="20">
               <Field name="name" title="Name as it should appear" max={100} />
@@ -902,7 +959,7 @@ export function ArtistForm({ invite, mediums }: Props) {
                   <p>{notice.message}</p>
                 </>
               ) : status === 'checking' ? (
-                'Checking your images…'
+                'Checking your profile…'
               ) : status === 'verifying' ? (
                 'Verifying your browser…'
               ) : (
