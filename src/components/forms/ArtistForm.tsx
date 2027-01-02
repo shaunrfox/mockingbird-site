@@ -312,6 +312,7 @@ function Piece({ id, number, remove }: { id: string; number: number; remove: () 
 type Props = { invite: string; mediums: { _id: string; name: string }[] };
 
 export function ArtistForm({ invite, mediums }: Props) {
+  const testing = invite.startsWith('test_');
   const [links, setLinks] = useState<string[]>([]);
   const [works, setWorks] = useState<string[]>([]);
   const [status, setStatus] = useState<'idle' | 'verifying' | 'sending' | 'done'>('idle');
@@ -369,7 +370,9 @@ export function ArtistForm({ invite, mediums }: Props) {
       const field = problem.dataset.field || 'Profile';
       const message =
         problem.name === 'consent'
-          ? 'Check the permission box if you agree to publication.'
+          ? testing
+            ? 'Check the box to save an unpublished test profile.'
+            : 'Check the permission box if you agree to publication.'
           : piece + field + ' — ' + problem.validationMessage;
       return invalid(message, problem.name);
     }
@@ -492,20 +495,33 @@ export function ArtistForm({ invite, mediums }: Props) {
   if (status === 'done')
     return (
       <div tabIndex={-1} id="thanks" role="status">
-        <Heading>Profile received</Heading>
+        <Heading>{testing ? 'Test profile received' : 'Profile received'}</Heading>
         <Text>
-          We sent you a confirmation email. Katie will review your profile before it goes live.
-          Reply to that email with any changes.
+          {testing
+            ? 'Both emails went to the test inbox. Your profile is an unpublished test draft.'
+            : 'We sent you a confirmation email. Katie will review your profile before it goes live. Reply to that email with any changes.'}
         </Text>
       </div>
     );
 
   return (
     <>
-      <Text>
-        Tell us about yourself and share up to six pieces of work. Katie will review your profile
-        before it appears in the artist directory.
-      </Text>
+      {testing ? (
+        <div
+          className={css({ bg: 'bg.neutral', p: '16', borderRadius: '8', textStyle: 'sans.md' })}
+        >
+          <strong>Test invitation</strong>
+          <p>
+            Both emails go only to the test inbox. Katie won’t be notified. This creates an
+            unpublished draft and a test entry in the register. Use images you can share publicly.
+          </p>
+        </div>
+      ) : (
+        <Text>
+          Tell us about yourself and share up to six pieces of work. Katie will review your profile
+          before it appears in the artist directory.
+        </Text>
+      )}
       <form
         className={group}
         noValidate
@@ -622,8 +638,10 @@ export function ArtistForm({ invite, mediums }: Props) {
           )}
           <div className={section}>
             <label className={check}>
-              <input name="consent" type="checkbox" required />I give Mockingbird Arts permission to
-              publish my profile, including my photo, bio, links and work.
+              <input name="consent" type="checkbox" required />
+              {testing
+                ? 'Save this test profile without permission to publish.'
+                : 'I give Mockingbird Arts permission to publish my profile, including my photo, bio, links and work.'}
             </label>
           </div>
         </fieldset>
@@ -685,7 +703,7 @@ export function ArtistForm({ invite, mediums }: Props) {
           </div>
         )}
         <Button type="submit" variant="primary" size="lg" width="fit" disabled={busy}>
-          {busy ? 'Please wait…' : 'Send profile for review'}
+          {busy ? 'Please wait…' : testing ? 'Send test profile' : 'Send profile for review'}
         </Button>
       </form>
     </>
