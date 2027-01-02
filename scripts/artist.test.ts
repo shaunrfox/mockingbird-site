@@ -49,7 +49,7 @@ test('distinguish rejection, uncertain delivery and conflict on a retry', () => 
     });
   assert.deepEqual(artistReply(503, body), { ...unconfirmed, message: body.message });
   assert.deepEqual(artistReply(409, body), {
-    title: 'Please check with Katie',
+    title: 'Please contact us',
     message: body.message,
   });
 });

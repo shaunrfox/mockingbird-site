@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 import { Button, Heading, Text, TextInput, Textarea } from '@okshaun/components';
 import { Turnstile } from '@marsidev/react-turnstile';
 import { css } from '@styled-system/css';
@@ -389,6 +390,7 @@ type Props = { invite: string; mediums: { _id: string; name: string }[] };
 
 export function ArtistForm({ invite, mediums }: Props) {
   const testing = invite.startsWith('test_');
+  const [receipt, setReceipt] = useState({ name: '', email: '' });
   const [links, setLinks] = useState<string[]>([]);
   const [works, setWorks] = useState<string[]>([]);
   const [status, setStatus] = useState<'idle' | 'checking' | 'verifying' | 'sending' | 'done'>(
@@ -541,6 +543,7 @@ export function ArtistForm({ invite, mediums }: Props) {
     for (const [key, file] of images) body.append(key, file, 'image');
     body.append('profile', JSON.stringify(profile));
     // Get a fresh, single-use token only after the artist presses Send.
+    setReceipt({ name: profile.name, email: profile.email });
     pending.current = body;
     setStatus('verifying');
   }
@@ -578,31 +581,90 @@ export function ArtistForm({ invite, mediums }: Props) {
 
   if (status === 'done')
     return (
-      <div tabIndex={-1} id="thanks" role="status">
-        <Heading>{testing ? 'Test profile received' : 'Profile received'}</Heading>
-        <Text>
-          {testing
-            ? 'Both emails went to the test inbox. Your profile is an unpublished test draft.'
-            : 'We sent you a confirmation email. Katie will review your profile before it goes live. Reply to that email with any changes.'}
+      <section
+        id="thanks"
+        tabIndex={-1}
+        role="status"
+        aria-labelledby="receipt-title"
+        className={css({
+          display: 'flex',
+          flexDir: 'column',
+          alignItems: 'center',
+          textAlign: 'center',
+          gap: '20',
+          width: 'full',
+          overflowWrap: 'anywhere',
+          py: '12',
+          '&:focus': { outline: 'none' },
+        })}
+      >
+        <Flex
+          alignItems="center"
+          justifyContent="center"
+          bg="brand.yellow"
+          borderRadius="[50%]"
+          width="64"
+          height="64"
+        >
+          <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+            <path
+              d="M6 18l8 8L30 10"
+              fill="none"
+              stroke="#292a2e"
+              strokeWidth="4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </Flex>
+        <Heading as="h1" id="receipt-title">
+          {testing ? 'Test profile received' : 'Profile received'}
+        </Heading>
+        <Text textStyle="body.lg" color="text">
+          {testing ? (
+            <>
+              We saved <strong>{receipt.name}</strong> as an unpublished test draft.
+            </>
+          ) : (
+            <>
+              Thank you, <strong>{receipt.name}</strong>. We’ll review your profile before it
+              appears in the artist directory.
+            </>
+          )}
         </Text>
-      </div>
+        <Text color="text.subtlest">
+          {testing ? (
+            <>Both messages go only to the test inbox. No one else will receive an email.</>
+          ) : (
+            <>
+              We’ll send a confirmation to <strong>{receipt.email}</strong>. Reply to that email if
+              you’d like to make changes.
+            </>
+          )}
+        </Text>
+        <Text color="text">You can close this page now.</Text>
+        <Button as={Link} to="/" variant="primary" size="lg" iconAfter="arrow-right">
+          Back to Mockingbird Arts
+        </Button>
+      </section>
     );
 
   return (
     <>
+      <Heading as="h1">Your artist profile</Heading>
       {testing ? (
         <div
           className={css({ bg: 'bg.neutral', p: '16', borderRadius: '8', textStyle: 'sans.md' })}
         >
           <strong>Test invitation</strong>
           <p>
-            Both emails go only to the test inbox. Katie won’t be notified. This creates an
-            unpublished draft and a test entry in the register. Use images you can share publicly.
+            Both emails go only to the test inbox. This creates an unpublished draft and a test
+            entry in the register. Use images you can share publicly.
           </p>
         </div>
       ) : (
         <Text>
-          Tell us about yourself and share up to six pieces of work. Katie will review your profile
+          Tell us about yourself and share up to six pieces of work. We’ll review your profile
           before it appears in the artist directory.
         </Text>
       )}
@@ -647,7 +709,7 @@ export function ArtistForm({ invite, mediums }: Props) {
           <Text size="14" color="text.subtlest">
             Fields are required unless marked optional.
           </Text>
-          <fieldset disabled={busy} className={group}>
+          <fieldset inert={busy} aria-busy={busy} className={group}>
             <Grid gridTemplateColumns={two} gap="20">
               <Field name="name" title="Name as it should appear" max={100} />
               <Field name="email" title="Email (kept private)" max={254} type="email" />
@@ -843,12 +905,25 @@ export function ArtistForm({ invite, mediums }: Props) {
               ) : status === 'verifying' ? (
                 'Verifying your browser…'
               ) : (
-                'Sending your profile and images. Keep this page open…'
+                <>
+                  <strong>Uploading and saving your profile…</strong>
+                  <progress
+                    aria-label="Saving your profile"
+                    className={css({ width: 'full', height: '8' })}
+                  />
+                  <p>You can close this page once you see your confirmation.</p>
+                </>
               )}
             </div>
           )}
           <Button type="submit" variant="primary" size="lg" width="fit" disabled={busy}>
-            {busy ? 'Please wait…' : testing ? 'Send test profile' : 'Send profile for review'}
+            {status === 'sending'
+              ? 'Saving…'
+              : busy
+                ? 'Checking…'
+                : testing
+                  ? 'Send test profile'
+                  : 'Send profile for review'}
           </Button>
         </form>
       </FieldErrors.Provider>

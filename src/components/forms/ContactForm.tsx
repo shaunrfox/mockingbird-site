@@ -50,9 +50,17 @@ export function ContactForm() {
     register,
     handleSubmit,
     setValue,
+    getValues,
     reset,
     formState: { errors },
   } = useForm<ContactFormData>();
+
+  useEffect(() => {
+    const topic = new URLSearchParams(window.location.search).get("topic");
+    if (topic === "artist-invitation" && !getValues("message")) {
+      setValue("message", "I’d like an invitation to the Mockingbird Arts artist directory.\n\n");
+    }
+  }, [getValues, setValue]);
 
   const onSubmit: SubmitHandler<ContactFormData> = async (data) => {
     setStatus("submitting");

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Heading, Text } from '@okshaun/components';
+import { Link } from 'react-router';
+import { Button, Heading, Text } from '@okshaun/components';
 import { SiteWrapper } from '../../src/components/SiteWrapper';
 import { ArtistForm } from '../../src/components/forms/ArtistForm';
 import { getIntakeMediums } from '../../src/lib/sanity';
@@ -29,13 +30,36 @@ export default function Join({ loaderData: { mediums } }: Route.ComponentProps) 
   }, []);
   return (
     <SiteWrapper py="48" gap="24" alignItems="start" maxWidth="3xl">
-      <Heading as="h1">Your artist profile</Heading>
       {invite === undefined ? (
         <Text>Checking your invitation…</Text>
       ) : !/^[a-zA-Z0-9_-]{32,128}$/.test(invite) ? (
-        <Text>Open the full invitation link Katie sent you to create your profile.</Text>
+        <>
+          <Heading as="h1">Join the artist directory</Heading>
+          <Text>
+            You’ll need an invitation to create a profile. Use our contact form to request one.
+            Include your name, email address and a few words about your work.
+          </Text>
+          <Button
+            as={Link}
+            to="/contact?topic=artist-invitation"
+            variant="primary"
+            size="lg"
+            iconAfter="arrow-right"
+          >
+            Request an invitation
+          </Button>
+          <Text color="text.subtlest">
+            Already invited? Open the full link in your invitation email.
+          </Text>
+        </>
       ) : !mediums.length || !turnstileKey ? (
-        <Text>We can’t accept profiles right now. Please contact Katie.</Text>
+        <>
+          <Heading as="h1">Your artist profile</Heading>
+          <Text>We can’t accept profiles right now. Please try again later.</Text>
+          <Button as={Link} to="/contact" size="lg">
+            Contact us
+          </Button>
+        </>
       ) : (
         <ArtistForm invite={invite} mediums={mediums} />
       )}

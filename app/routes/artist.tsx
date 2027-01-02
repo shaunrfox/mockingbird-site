@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { Divider, Heading } from '@okshaun/components';
+import { Divider, Heading, Text } from '@okshaun/components';
 import { Flex, Grid, VStack } from '@styled-system/jsx';
 import { link } from '@styled-system/recipes';
 import { css } from '@styled-system/css';
@@ -42,6 +42,11 @@ const headshot = css({
   borderRadius: '8',
 });
 
+/**
+ * An artist's page, laid out after the old faithandarts.org artist pages:
+ * the name, then the photo beside the bio, the mediums in a side column, and
+ * the works in a gallery that opens a lightbox.
+ */
 export default function Artist({ loaderData }: Route.ComponentProps) {
   const { artist } = loaderData;
   const works = artist.works?.filter(visibleWork) ?? [];
@@ -51,67 +56,76 @@ export default function Artist({ loaderData }: Route.ComponentProps) {
       <VStack
         className={css({ overflowWrap: 'anywhere' })}
         alignItems="flex-start"
-        gap={{ base: '24', md: '32' }}
-        py={{ base: '24', md: '40' }}
+        gap="48"
+        py="48"
         width="full"
       >
-        <Link to="/artists" className={`${eyebrow} ${link({ underline: false })}`}>
-          <span aria-hidden>←</span>&nbsp;Artists
-        </Link>
+        <VStack alignItems="flex-start" gap="4">
+          <Link to="/artists" className={`${eyebrow} ${link({ underline: false })}`}>
+            Artists
+          </Link>
+          <Heading as="h1">{artist.name}</Heading>
+        </VStack>
+
         <Grid
+          gridTemplateColumns={{ base: '1fr', lg: '[minmax(0, 3fr) minmax(0, 1fr)]' }}
+          gap={{ base: '40', lg: '64' }}
           width="full"
-          maxWidth="6xl"
-          gridTemplateColumns={{
-            base: '1fr',
-            md: artist.headshot ? '[minmax(0,2fr) minmax(0,3fr)]' : '1fr',
-          }}
-          alignItems="center"
-          gap={{ base: '24', md: '40', lg: '56' }}
+          alignItems="start"
         >
-          {artist.headshot && (
-            <img
-              src={`${artist.headshot.url}?w=1200&auto=format`}
-              alt={artist.name}
-              className={headshot}
-            />
-          )}
-          <VStack alignItems="flex-start" gap="20" maxWidth="[65ch]">
-            <VStack gap="12" alignItems="flex-start">
-              <Heading as="h1">{artist.name}</Heading>
-              {artist.mediums.length > 0 && (
-                <TagList
-                  items={artist.mediums.map((m) => ({ label: m.name, href: mediumHref(m) }))}
-                  size="md"
-                  aria-label="Mediums"
-                />
-              )}
-            </VStack>
-            <RichText value={artist.bio} />
-            {artist.links?.length ? (
-              <Flex flexWrap="wrap" columnGap="24" rowGap="12">
-                {artist.links.map((l) => (
-                  <a
-                    key={l._key}
-                    href={l.url}
-                    className={link()}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {l.label}&nbsp;<span aria-hidden>↗</span>
-                  </a>
-                ))}
-              </Flex>
+          <Grid
+            gridTemplateColumns={{ base: '1fr', md: artist.headshot ? '[1fr 1fr]' : '1fr' }}
+            gap="32"
+            alignItems="start"
+          >
+            {artist.headshot ? (
+              <img
+                src={`${artist.headshot.url}?w=1200&auto=format`}
+                alt={artist.name}
+                className={headshot}
+              />
             ) : null}
-          </VStack>
+            <VStack alignItems="flex-start" gap="16">
+              <RichText value={artist.bio} />
+              {artist.links?.length ? (
+                <Flex flexDir="column" gap="4">
+                  {artist.links.map((l) => (
+                    <a
+                      key={l._key}
+                      href={l.url}
+                      className={link()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {l.label}
+                    </a>
+                  ))}
+                </Flex>
+              ) : null}
+            </VStack>
+          </Grid>
+
+          {artist.mediums.length ? (
+            <VStack alignItems="flex-start" gap="12">
+              <Text as="h2" className={eyebrow}>
+                Mediums
+              </Text>
+              <TagList
+                items={artist.mediums.map((m) => ({ label: m.name, href: mediumHref(m) }))}
+                size="md"
+                aria-label="Mediums"
+              />
+            </VStack>
+          ) : null}
         </Grid>
 
-        {works.length > 0 && (
-          <VStack alignItems="flex-start" gap="24" width="full" pt="8">
+        {works.length ? (
+          <VStack alignItems="flex-start" gap="24" width="full">
             <Divider direction="horizontal" />
             <Heading as="h2">Work</Heading>
             <WorksGallery works={works} artistName={artist.name} />
           </VStack>
-        )}
+        ) : null}
       </VStack>
     </SiteWrapper>
   );
