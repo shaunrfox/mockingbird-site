@@ -20,6 +20,7 @@ const WORKER_URL = import.meta.env.PROD
 
 
 interface ContactFormData {
+  topic?: "artist-invitation";
   name: string;
   email: string;
   message: string;
@@ -58,6 +59,7 @@ export function ContactForm() {
   useEffect(() => {
     const topic = new URLSearchParams(window.location.search).get("topic");
     if (topic === "artist-invitation" && !getValues("message")) {
+      setValue("topic", topic);
       setValue("message", "I’d like an invitation to the Mockingbird Arts artist directory.\n\n");
     }
   }, [getValues, setValue]);
