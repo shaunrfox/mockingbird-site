@@ -1,4 +1,4 @@
-export type Notice = { title: string; message: string; field?: string };
+export type Notice = { title: string; message: string };
 
 export const unconfirmed: Notice = {
   title: 'We couldn’t confirm delivery',
