@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { artistReply, unconfirmed } from '../src/lib/artist-reply.ts';
 import { platform, webUrl } from '../src/lib/workRules.ts';
 
 test('labels supported platforms and constrains video hosts', () => {
@@ -29,4 +30,25 @@ test('rejects malformed or unsafe external URLs', () => {
     'https:///youtube.com/a',
   ])
     assert.equal(webUrl(url), undefined);
+});
+
+test('only a confirmed intake shows the profile receipt', () => {
+  assert.equal(artistReply(200, { success: true }), undefined);
+  for (const body of [undefined, null, {}, { success: 'true' }, { success: false, message: 12 }])
+    assert.deepEqual(artistReply(200, body), unconfirmed);
+  assert.deepEqual(artistReply(503, { success: true }), unconfirmed);
+});
+
+test('distinguish rejection, uncertain delivery and conflict on a retry', () => {
+  const body = { success: false, message: 'Next action' };
+  for (const status of [400, 403, 413])
+    assert.deepEqual(artistReply(status, body), {
+      title: 'Profile not sent',
+      message: body.message,
+    });
+  assert.deepEqual(artistReply(503, body), { ...unconfirmed, message: body.message });
+  assert.deepEqual(artistReply(409, body), {
+    title: 'Please check with Katie',
+    message: body.message,
+  });
 });

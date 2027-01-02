@@ -1,8 +1,9 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button, Heading, Text, TextInput, Textarea } from '@okshaun/components';
-import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile';
+import { Turnstile } from '@marsidev/react-turnstile';
 import { css } from '@styled-system/css';
 import { Flex, Grid } from '@styled-system/jsx';
+import { artistReply, unconfirmed, type Notice } from '../../lib/artist-reply';
 import { turnstileKey } from '../../lib/turnstile';
 import { checkWork, webUrl, type Kind } from '../../lib/workRules';
 
@@ -116,6 +117,7 @@ function Field({
     <label className={label}>
       {title}
       <TextInput
+        data-field={title}
         name={name}
         size="lg"
         type={type}
@@ -142,6 +144,7 @@ function Photo({ name, title, optional }: { name: string; title: string; optiona
       <input
         id={name}
         className={control}
+        data-field={title}
         type="file"
         name={name}
         aria-describedby={portrait ? 'photo-description photo-limit' : undefined}
@@ -173,6 +176,7 @@ function Writing({
     <label className={label}>
       {title}
       <Textarea
+        data-field={title}
         name={name}
         size="lg"
         rows={6}
@@ -310,39 +314,88 @@ type Props = { invite: string; mediums: { _id: string; name: string }[] };
 export function ArtistForm({ invite, mediums }: Props) {
   const [links, setLinks] = useState<string[]>([]);
   const [works, setWorks] = useState<string[]>([]);
-  const [status, setStatus] = useState<'idle' | 'busy' | 'done'>('idle');
-  const [error, setError] = useState('');
-  const [mediumError, setMediumError] = useState(false);
-  const [token, setToken] = useState('');
-  const widget = useRef<TurnstileInstance>(null);
+  const [status, setStatus] = useState<'idle' | 'verifying' | 'sending' | 'done'>('idle');
+  const [notice, setNotice] = useState<Notice>();
   const requestId = useRef('');
-  const busy = status === 'busy';
+  const pending = useRef<FormData | null>(null);
+  const busy = status === 'verifying' || status === 'sending';
+
   function focus(id: string) {
     requestAnimationFrame(() => document.getElementById(id)?.focus());
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  // The result may be several screens away when submitting with Enter.
+  useEffect(() => {
+    if (!notice && status === 'idle') return;
+    const result = document.getElementById(status === 'done' ? 'thanks' : 'artist-feedback');
+    result?.focus({ preventScroll: true });
+    result?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [notice, status]);
+
+  function invalid(message: string, field?: string) {
+    setNotice({ title: 'Profile not sent', message, field });
+  }
+
+  function clearGroupError(id: string) {
+    if (notice?.field?.startsWith(id)) setNotice(undefined);
+  }
+
+  function verificationFailed() {
+    if (!pending.current) return;
+    pending.current = null;
+    setStatus('idle');
+    invalid(
+      'Cloudflare couldn’t verify your browser. Your entries are still here. Check your connection, allow challenges.cloudflare.com in your browser, then try sending again.'
+    );
+  }
+
+  useEffect(() => {
+    if (status !== 'verifying') return;
+    // A blocked script may never call the widget's error callback.
+    const timeout = window.setTimeout(verificationFailed, 30000);
+    return () => window.clearTimeout(timeout);
+  }, [status]);
+
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
-    const data = new FormData(event.currentTarget);
+    if (busy || pending.current) return;
+    const form = event.currentTarget;
+    const problem = form.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+      'input:invalid, textarea:invalid'
+    );
+    if (problem) {
+      const index = works.findIndex((id) => problem.name.startsWith(id));
+      const piece = index < 0 ? '' : 'Piece ' + (index + 1) + ' · ';
+      const field = problem.dataset.field || 'Profile';
+      const message =
+        problem.name === 'consent'
+          ? 'Check the permission box if you agree to publication.'
+          : piece + field + ' — ' + problem.validationMessage;
+      return invalid(message, problem.name);
+    }
+    const data = new FormData(form);
     const value = (key: string) => String(data.get(key) ?? '').trim();
     const selected = data.getAll('mediums');
-    if (!selected.length) {
-      focus('first-medium');
-      setMediumError(true);
-      return;
-    }
-    if (value('bio').split(/\s+/).length > 150) return setError('Keep your bio to 150 words.');
+    if (!selected.length) return invalid('Choose at least one medium.', 'mediums');
+    if (!value('name')) return invalid('Enter your name.', 'name');
+    if (!value('bio')) return invalid('Add a short bio.', 'bio');
+    if (value('bio').split(/\s+/).length > 150)
+      return invalid('Keep your bio to 150 words.', 'bio');
+    let field: string | undefined;
     const body = new FormData();
     let size = 0;
     function attach(name: string, key: string) {
+      field = name;
       const file = data.get(name);
       if (!(file instanceof File) || !file.size) return false;
       if (
         file.size > 5 * 1024 ** 2 ||
         !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)
       )
-        throw new Error('Choose a JPEG, PNG or WebP up to 5 MB per image.');
+        throw new Error(
+          (key === 'headshot' ? 'Your photo' : 'Piece ' + (Number(key.slice(4)) + 1)) +
+            ' — choose a JPEG, PNG or WebP up to 5 MB.'
+        );
       size += file.size;
       body.append(key, file, 'image');
       return true;
@@ -355,9 +408,10 @@ export function ArtistForm({ invite, mediums }: Props) {
         bio: value('bio'),
         mediums: selected,
         consent: data.has('consent'),
-        links: links.map((id) => {
+        links: links.map((id, i) => {
+          field = id + 'url';
           const url = value(id + 'url');
-          if (!webUrl(url)) throw new Error('Use a full HTTPS address for each link.');
+          if (!webUrl(url)) throw new Error('Use a full HTTPS address for link ' + (i + 1) + '.');
           return { label: value(id + 'label'), url };
         }),
         works: works.map((id, i) => {
@@ -373,28 +427,47 @@ export function ArtistForm({ invite, mediums }: Props) {
             excerpt: value(id + 'excerpt'),
           };
           const hasImage = attach(id + 'file', 'work' + i);
+          field =
+            id +
+            (piece.kind !== 'image' && !piece.title
+              ? 'title'
+              : piece.kind === 'writing' &&
+                  (!piece.excerpt || piece.excerpt.split(/\s+/).length > 200)
+                ? 'excerpt'
+                : 'url');
           const result = checkWork({
             ...piece,
             image: hasImage ? { asset: { _ref: 'pending' } } : undefined,
           });
           if (result !== true) throw new Error(`Piece ${i + 1}. ${result}`);
+          field = id + 'year';
           if (piece.year && !/^[1-9]\d{3}$/.test(piece.year))
-            throw new Error('Use four digits for the year.');
+            throw new Error('Piece ' + (i + 1) + ' — use four digits for the year.');
           return piece;
         }),
       };
+      field = undefined;
       if (size > 15 * 1024 ** 2) throw new Error('Keep all images together under 15 MB.');
       body.append('profile', JSON.stringify(profile));
     } catch (e) {
-      return setError((e as Error).message);
+      return invalid((e as Error).message, field);
     }
-    if (!token) return setError('Please wait for verification and try again.');
-    requestId.current ||= crypto.randomUUID();
-    setStatus('busy');
-    setError('');
+    // Get a fresh, single-use token only after the artist presses Send.
+    pending.current = body;
+    setNotice(undefined);
+    setStatus('verifying');
+  }
+
+  async function send(token: string) {
+    const body = pending.current;
+    if (!body) return;
+    pending.current = null;
+    setStatus('sending');
     try {
+      requestId.current ||= crypto.randomUUID();
       const response = await fetch(endpoint, {
         method: 'POST',
+        signal: AbortSignal.timeout(120000),
         headers: {
           Authorization: 'Bearer ' + invite,
           'X-Turnstile': token,
@@ -404,28 +477,25 @@ export function ArtistForm({ invite, mediums }: Props) {
         referrerPolicy: 'no-referrer',
         redirect: 'error',
       });
-      const result = await response.json();
-      if (response.ok && result.success === true) {
+      const issue = artistReply(response.status, await response.json());
+      if (!issue) {
         setStatus('done');
-        focus('thanks');
         return;
       }
-      setError(result.message || 'Please retry with the same details.');
+      setNotice(issue);
     } catch {
-      setError('We couldn’t confirm receipt. Keep this page open and retry with the same details.');
+      setNotice(unconfirmed);
     }
     setStatus('idle');
-    setToken('');
-    widget.current?.reset();
   }
 
   if (status === 'done')
     return (
       <div tabIndex={-1} id="thanks" role="status">
-        <Heading>Thank you!</Heading>
+        <Heading>Profile received</Heading>
         <Text>
-          Katie will review your profile before it goes live. Reply to your confirmation email with
-          any changes.
+          We sent you a confirmation email. Katie will review your profile before it goes live.
+          Reply to that email with any changes.
         </Text>
       </div>
     );
@@ -438,9 +508,12 @@ export function ArtistForm({ invite, mediums }: Props) {
       </Text>
       <form
         className={group}
+        noValidate
         onSubmit={submit}
-        onChange={() => {
-          if (error) setError('');
+        onChange={(event) => {
+          const target = event.target as HTMLInputElement | HTMLSelectElement;
+          if (target instanceof HTMLSelectElement) clearGroupError(target.id);
+          else if (target.name === notice?.field) setNotice(undefined);
         }}
       >
         <fieldset disabled={busy} className={group}>
@@ -449,10 +522,7 @@ export function ArtistForm({ invite, mediums }: Props) {
             <Field name="email" title="Email (kept private)" max={254} type="email" />
           </Grid>
           <Writing name="bio" title="Short bio" words={150} max={2500} />
-          <fieldset
-            aria-describedby={mediumError ? 'medium-error' : undefined}
-            onChange={() => setMediumError(false)}
-          >
+          <fieldset>
             <legend className={label}>Mediums · Choose all that apply</legend>
             <Grid
               gridTemplateColumns={{
@@ -463,23 +533,13 @@ export function ArtistForm({ invite, mediums }: Props) {
               rowGap="4"
               mt="8"
             >
-              {mediums.map((m, i) => (
+              {mediums.map((m) => (
                 <label key={m._id} className={check}>
-                  <input
-                    id={i === 0 ? 'first-medium' : undefined}
-                    type="checkbox"
-                    name="mediums"
-                    value={m._id}
-                  />
+                  <input type="checkbox" name="mediums" value={m._id} />
                   {m.name}
                 </label>
               ))}
             </Grid>
-            {mediumError && (
-              <Text id="medium-error" role="alert" color="text.danger">
-                Choose at least one medium.
-              </Text>
-            )}
           </fieldset>
           <Photo name="headshot" title="Your photo" />
           <div className={section}>
@@ -498,6 +558,7 @@ export function ArtistForm({ invite, mediums }: Props) {
                 type="button"
                 className={secondary}
                 onClick={() => {
+                  clearGroupError(id);
                   setLinks(links.filter((x) => x !== id));
                   focus('add-link');
                 }}
@@ -539,6 +600,7 @@ export function ArtistForm({ invite, mediums }: Props) {
               id={id}
               number={i + 1}
               remove={() => {
+                clearGroupError(id);
                 setWorks(works.filter((x) => x !== id));
                 focus('add-work');
               }}
@@ -565,26 +627,65 @@ export function ArtistForm({ invite, mediums }: Props) {
             </label>
           </div>
         </fieldset>
-        <div inert>
-          <Turnstile
-            ref={widget}
-            siteKey={turnstileKey}
-            options={{ size: 'invisible', action: 'artist' }}
-            onSuccess={setToken}
-            onExpire={() => setToken('')}
-            onError={() => {
-              setToken('');
-              setError('Verification failed. Please try again.');
-            }}
-          />
-        </div>
-        {error && (
-          <Text role="alert" color="text.danger">
-            {error}
-          </Text>
+        {status === 'verifying' && (
+          <div inert>
+            <Turnstile
+              id="artist-verification"
+              siteKey={turnstileKey}
+              options={{ size: 'invisible', action: 'artist', retry: 'never' }}
+              onSuccess={send}
+              onExpire={verificationFailed}
+              onError={verificationFailed}
+              onTimeout={verificationFailed}
+              onUnsupported={verificationFailed}
+            />
+          </div>
+        )}
+        {(notice || busy) && (
+          <div
+            id="artist-feedback"
+            tabIndex={-1}
+            role={notice ? 'alert' : 'status'}
+            className={css({
+              bg: 'bg.neutral',
+              borderRadius: '8',
+              p: '16',
+              display: 'grid',
+              gap: '6',
+              textStyle: 'sans.md',
+              color: 'text',
+              scrollMarginTop: '80',
+            })}
+          >
+            {notice ? (
+              <>
+                <strong className={css({ color: 'text.danger' })}>{notice.title}</strong>
+                <p>{notice.message}</p>
+                {notice.field && (
+                  <button
+                    type="button"
+                    className={secondary}
+                    onClick={(event) => {
+                      const target = event.currentTarget.form?.querySelector<HTMLElement>(
+                        '[name="' + CSS.escape(notice.field!) + '"]'
+                      );
+                      target?.focus({ preventScroll: true });
+                      target?.scrollIntoView({ block: 'center', behavior: 'instant' });
+                    }}
+                  >
+                    Go to field
+                  </button>
+                )}
+              </>
+            ) : status === 'verifying' ? (
+              'Verifying your browser…'
+            ) : (
+              'Sending your profile and images. Keep this page open…'
+            )}
+          </div>
         )}
         <Button type="submit" variant="primary" size="lg" width="fit" disabled={busy}>
-          {busy ? 'Sending…' : 'Send profile for review'}
+          {busy ? 'Please wait…' : 'Send profile for review'}
         </Button>
       </form>
     </>
