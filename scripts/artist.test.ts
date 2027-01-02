@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { artistReply, unconfirmed } from '../src/lib/artist-reply.ts';
+import { artistUrl } from '../src/lib/artist-url.ts';
 import { platform, webUrl } from '../src/lib/workRules.ts';
 
 test('labels supported platforms and constrains video hosts', () => {
@@ -51,4 +52,38 @@ test('distinguish rejection, uncertain delivery and conflict on a retry', () => 
     title: 'Please check with Katie',
     message: body.message,
   });
+});
+
+test('artist links accept bare domains and preserve paths, queries and fragments', () => {
+  for (const [typed, saved] of [
+    ['example.com', 'https://example.com'],
+    [' www.example.com ', 'https://www.example.com'],
+    ['HTTP://example.com/Art?year=2025#One', 'https://example.com/Art?year=2025#One'],
+    ['https://sub.example.org/a%20b', 'https://sub.example.org/a%20b'],
+  ])
+    assert.equal(artistUrl(typed), saved);
+  assert.equal(platform('video', artistUrl('youtu.be/AbC')!), 'YouTube');
+  assert.equal(platform('music', artistUrl('artist.bandcamp.com/track/a')!), 'Bandcamp');
+  assert.equal(platform('video', artistUrl('youtube.com.example.org/watch')!), undefined);
+});
+
+test('adding HTTPS never makes malformed artist input a usable link', () => {
+  for (const typed of [
+    '',
+    '  ',
+    'hello',
+    'https://',
+    'bad..org',
+    'some site.org',
+    'example.com@evil.org',
+    'javascript:alert(1)',
+    'mailto:user@example.org',
+    'ftp://example.org',
+    '//example.org',
+    'https:///example.org',
+    '127.0.0.1',
+    'example.org:444',
+    'example.org/' + 'a'.repeat(2040),
+  ])
+    assert.equal(artistUrl(typed), undefined, typed);
 });

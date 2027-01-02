@@ -5,7 +5,8 @@ import { css } from '@styled-system/css';
 import { Flex, Grid } from '@styled-system/jsx';
 import { artistReply, unconfirmed, type Notice } from '../../lib/artist-reply';
 import { turnstileKey } from '../../lib/turnstile';
-import { checkWork, webUrl, type Kind } from '../../lib/workRules';
+import { artistUrl } from '../../lib/artist-url';
+import { checkWork, type Kind } from '../../lib/workRules';
 
 const endpoint = import.meta.env.PROD
   ? 'https://mockingbird-worker.shaunrfox.workers.dev/artists/join'
@@ -120,11 +121,14 @@ function Field({
         data-field={title}
         name={name}
         size="lg"
-        type={type}
+        type={type === 'url' ? 'text' : type}
+        inputMode={type === 'url' ? 'url' : undefined}
+        autoCapitalize={type === 'url' ? 'none' : undefined}
+        spellCheck={type === 'url' ? false : undefined}
         required={!optional}
         maxLength={max}
         autoComplete={name === 'name' || type === 'email' ? name : 'off'}
-        placeholder={type === 'url' ? 'https://' : undefined}
+        placeholder={type === 'url' ? 'example.com' : undefined}
       />
     </label>
   );
@@ -413,15 +417,20 @@ export function ArtistForm({ invite, mediums }: Props) {
         consent: data.has('consent'),
         links: links.map((id, i) => {
           field = id + 'url';
-          const url = value(id + 'url');
-          if (!webUrl(url)) throw new Error('Use a full HTTPS address for link ' + (i + 1) + '.');
+          const url = artistUrl(value(field));
+          if (!url) throw new Error('Link ' + (i + 1) + ' needs a web address like example.com.');
           return { label: value(id + 'label'), url };
         }),
         works: works.map((id, i) => {
+          field = id + 'url';
+          const address = value(field);
+          const url = address ? artistUrl(address) : '';
+          if (url === undefined)
+            throw new Error('Piece ' + (i + 1) + ' needs a valid web address.');
           const piece = {
             kind: value(id + 'kind') as Kind,
             title: value(id + 'title'),
-            url: value(id + 'url'),
+            url,
             medium: value(id + 'medium'),
             credit: value(id + 'credit'),
             publication: value(id + 'publication'),
