@@ -14,9 +14,9 @@ import {
 } from '../../lib/artist-validation';
 import type { Kind } from '../../lib/workRules';
 
-const endpoint = import.meta.env.PROD
-  ? 'https://mockingbird-worker.shaunrfox.workers.dev/artists/join'
-  : 'http://localhost:8787/artists/join';
+const worker = import.meta.env.PROD
+  ? 'https://mockingbird-worker.shaunrfox.workers.dev'
+  : 'http://localhost:8787';
 const label = css({
   display: 'flex',
   flexDirection: 'column',
@@ -555,11 +555,12 @@ export function ArtistForm({ invite, mediums }: Props) {
     setStatus('sending');
     try {
       requestId.current ||= crypto.randomUUID();
-      const response = await fetch(endpoint, {
+      const endpoint = invite ? '/artists/join' : '/artists/submit';
+      const response = await fetch(worker + endpoint, {
         method: 'POST',
         signal: AbortSignal.timeout(120000),
         headers: {
-          Authorization: 'Bearer ' + invite,
+          ...(invite ? { Authorization: 'Bearer ' + invite } : {}),
           'X-Turnstile': token,
           'Idempotency-Key': requestId.current,
         },
